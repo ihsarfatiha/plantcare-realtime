@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node (vendor/ sudah berisi berkas yang dibutuhkan)
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log

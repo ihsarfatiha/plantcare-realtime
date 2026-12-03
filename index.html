@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8f4">
+  <title>PlantCare AI · Realtime</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 19c0-7 4-12 14-13 0 10-5 14-11 14H5Z"/><path d="M5 19c2-5 5-8 10-10"/></svg>
+      </span>
+      <div class="brand-text">
+        <strong>PlantCare AI</strong>
+        <span>Realtime on-device</span>
+      </div>
+    </div>
+    <div class="top-status">
+      <span class="status-pill" id="wasmStatus"><i class="dot"></i><span>Memuat WASM…</span></span>
+      <span class="status-pill" id="modelStatus"><span>Model: —</span></span>
+      <span class="status-pill status-fps" id="topFps"><span>0 fps</span></span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="stage-col">
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted autoplay></video>
+        <img id="photo" alt="Gambar daun yang diunggah" hidden>
+        <canvas id="workCanvas" width="224" height="224" hidden></canvas>
+
+        <div class="reticle" aria-hidden="true">
+          <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+        </div>
+
+        <div class="stage-top">
+          <span class="live-pill" id="livePill"><i class="dot"></i><span>Kamera nonaktif</span></span>
+          <span class="fps-pill" id="fpsPill">— fps</span>
+        </div>
+
+        <div class="stage-warning" id="stageWarning" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+          <span id="stageWarningText">Kamera tampak gelap.</span>
+        </div>
+
+        <div class="stage-bottom">
+          <div class="live-result">
+            <span class="live-kicker">Prediksi saat ini</span>
+            <strong id="liveLabel">Menunggu kamera</strong>
+            <span class="live-meta" id="liveMeta">Mulai kamera untuk membaca daun.</span>
+          </div>
+          <div class="conf-block">
+            <span class="conf-value" id="liveConf">—</span>
+            <div class="conf-track"><i id="liveConfBar" style="width:0%"></i></div>
+            <small id="stableText">—</small>
+          </div>
+        </div>
+
+        <div class="stage-empty" id="stageEmpty">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>
+          </div>
+          <h2>Kamera belum aktif</h2>
+          <p>Tekan <strong>Mulai kamera</strong> atau unggah foto daun. Inferensi berjalan langsung di perangkat, tanpa mengirim frame ke server.</p>
+        </div>
+
+        <div class="stage-loading" id="stageLoading" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Memuat model…</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="startBtn" class="btn btn-primary">Mulai kamera</button>
+        <button type="button" id="stopBtn" class="btn btn-ghost" hidden>Hentikan</button>
+        <label class="btn btn-ghost" for="fileInput">Unggah gambar</label>
+        <input id="fileInput" type="file" accept="image/*" hidden>
+        <label class="camera-pick" id="cameraPick" hidden>
+          <span>Kamera</span>
+          <select id="cameraSelect" aria-label="Pilih kamera"></select>
+        </label>
+        <button type="button" id="detailBtn" class="btn btn-tonal" disabled>Analisis detail · Grad-CAM++</button>
+      </div>
+      <p class="controls-note">
+        Pratinjau berjalan di perangkat pada 10–30 fps. Tombol <strong>Analisis detail</strong> mengirim satu frame ke server untuk menghitung Grad-CAM++.
+      </p>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <div class="card-head">
+          <h2>Komoditas</h2>
+          <span class="card-tag" id="cropTag">Cabai</span>
+        </div>
+        <div class="crop-tabs" id="cropTabs" role="tablist" aria-label="Pilih komoditas">
+          <button type="button" class="crop-btn is-active" data-crop="cabai" role="tab" aria-selected="true">Cabai</button>
+          <button type="button" class="crop-btn" data-crop="kentang" role="tab" aria-selected="false">Kentang</button>
+          <button type="button" class="crop-btn" data-crop="terong" role="tab" aria-selected="false">Terong</button>
+        </div>
+        <p class="crop-note" id="cropNote"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Probabilitas semua kelas</h2>
+          <span class="card-tag" id="classCount">—</span>
+        </div>
+        <div class="probs" id="probs"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Kinerja</h2>
+          <span class="card-tag" id="backendTag">WASM · CPU</span>
+        </div>
+        <dl class="perf-grid">
+          <div><dt>Model pratinjau</dt><dd id="perfModel">—</dd></div>
+          <div><dt>Ukuran input</dt><dd>224 × 224 px</dd></div>
+          <div><dt>Inferensi</dt><dd id="perfLatency">—</dd></div>
+          <div><dt>Frame rate</dt><dd id="perfFps">—</dd></div>
+          <div><dt>Kamera</dt><dd id="perfCamera">—</dd></div>
+        </dl>
+        <label class="fps-control" for="fpsSelect">
+          <span>Target frame rate</span>
+          <select id="fpsSelect">
+            <option value="10">10 fps</option>
+            <option value="15" selected>15 fps</option>
+            <option value="24">24 fps</option>
+            <option value="30">30 fps</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="card note-card">
+        <h2>Batas yang perlu diketahui</h2>
+        <ul>
+          <li>Hasil adalah bantuan skrining, bukan diagnosis final.</li>
+          <li>Pratinjau kamera memakai model ringan; angka akurasi mengikuti model yang ditampilkan.</li>
+          <li>Grad-CAM++ hanya dihitung saat tombol analisis detail ditekan.</li>
+          <li>Foto buram, bayangan keras, atau daun di luar bingkai menurunkan keandalan.</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="detailDialog" class="detail-dialog">
+    <form method="dialog" class="dialog-head">
+      <div>
+        <p class="kicker">Analisis detail</p>
+        <h2 id="detailTitle">—</h2>
+      </div>
+      <button class="icon-btn" value="close" aria-label="Tutup">×</button>
+    </form>
+    <div class="dialog-body">
+      <div class="detail-visual">
+        <figure>
+          <img id="detailCam" alt="Peta panas Grad-CAM++ pada frame yang dianalisis">
+          <figcaption>Grad-CAM++</figcaption>
+        </figure>
+        <figure>
+          <img id="detailOriginal" alt="Frame asli yang dianalisis">
+          <figcaption>Frame asli</figcaption>
+        </figure>
+      </div>
+      <div class="detail-info">
+        <p class="detail-label" id="detailLabel">—</p>
+        <p class="detail-latin" id="detailLatin"></p>
+        <div class="detail-conf">
+          <span id="detailConf">—</span>
+          <div class="conf-track"><i id="detailConfBar" style="width:0%"></i></div>
+        </div>
+        <div class="probs" id="detailProbs"></div>
+        <p class="detail-meta" id="detailMeta"></p>
+        <p class="detail-note" id="detailNote" hidden></p>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" hidden><span id="toastText"></span></div>
+
+  <script src="vendor/tf.min.js"></script>
+  <script src="vendor/tf-tflite.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
