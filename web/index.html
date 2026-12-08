@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlantCare AI — Klasifikasi penyakit daun</title>
+<meta name="description" content="Klasifikasi penyakit daun cabai, terong, dan kentang berbasis deep learning.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23004c22'/%3E%3Cpath d='M16 26V9' stroke='%23a6f4b5' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M16 12c-5.8 0-8.8-3.2-8.8-7.6 5.2 0 8.8 2.6 8.8 7.6Z' fill='%236cf8bb'/%3E%3Cpath d='M16 16c4.8 0 7.3-2.6 7.3-6.4-4.3 0-7.3 2.2-7.3 6.4Z' fill='%238bd79b' opacity='.65'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4c0 9-5.2 13.2-11.2 13.2A4.8 4.8 0 0 1 4 12.4C4 6.6 10 4 20 4Z"/><path d="M4 20c1.4-5 4.6-8.4 9.4-10.4"/></symbol>
+  <symbol id="i-potato" viewBox="0 0 24 24"><path d="M20 7.4c1.4 3.6-.2 8.3-3.5 10.6-3 2.1-7.6 2-10.3-.5-2.8-2.6-2.6-7 .2-9.6C9.3 5.4 15 4 20 7.4Z"/><path d="M9.5 9.5h.01M14 12.5h.01M10.5 15h.01"/></symbol>
+  <symbol id="i-eggplant" viewBox="0 0 24 24"><path d="M13.8 7.4c3.4.6 6 3.6 6 7.2 0 4-3 6.9-7 6.9s-7-2.9-7-6.9c0-3.7 2.8-6.8 6.4-7.2"/><path d="M12 7.4V4.6M12 4.6c1.6 0 2.8-1 3.2-2.2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2.5 2.5 0 0 1 2 2.5V20a2 2 0 0 0-2-1.8H5.5A1.5 1.5 0 0 1 4 16.7Z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2.5 2.5 0 0 0-2 2.5V20a2 2 0 0 1 2-1.8h4.5A1.5 1.5 0 0 0 20 16.7Z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 19 6v6c0 4.4-2.9 7.5-7 8.8-4.1-1.3-7-4.4-7-8.8V6Z"/><path d="m9 12 2.2 2.2L15.4 10"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4.8M8 8.4 12 4.4l4 4"/><path d="M4.5 15.5v2.7A2.3 2.3 0 0 0 6.8 20.5h10.4a2.3 2.3 0 0 0 2.3-2.3v-2.7"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h2.6l1.3-2h8.2l1.3 2H20v10H4Z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.9 9l5.6 2-5.6 2-1.9 5.5L10.1 13 4.5 11l5.6-2Z"/><path d="M18.5 4.5v3M17 6h3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.8 12.4 4.6 4.6L19.2 7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5 21 20H3Z"/><path d="M12 10v4.4M12 17h.01"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17 5-4.4 4 3.3 3-2.5 3 2.8"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v6L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3l-5.7-8.5v-6"/><path d="M7.6 14.5h8.8"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5V9h4.5M12 8v4.4l3 1.8"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7.5 20V11M12 20V5M16.5 20v-6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 5.5h-9A1.5 1.5 0 0 0 5 7v9"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><path d="M4 12h16"/></symbol>
+</svg>
+
+<div class="shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg><use href="#i-leaf"></use></svg></span>
+      <span class="brand-text">
+        <strong>PlantCare AI</strong>
+        <span>Klasifikasi daun</span>
+      </span>
+    </div>
+
+    <p class="nav-label">Navigasi Utama</p>
+    <nav class="nav" aria-label="Navigasi utama">
+      <a href="#/dashboard" data-nav="dashboard"><svg><use href="#i-grid"></use></svg><span>Dashboard</span></a>
+      <a href="#/deteksi/cabai" data-nav="cabai"><svg><use href="#i-leaf"></use></svg><span>Deteksi Daun Cabai</span></a>
+      <a href="#/deteksi/kentang" data-nav="kentang"><svg><use href="#i-potato"></use></svg><span>Deteksi Daun Kentang</span></a>
+      <a href="#/deteksi/terong" data-nav="terong"><svg><use href="#i-eggplant"></use></svg><span>Deteksi Daun Terong</span></a>
+
+      <p class="nav-label nav-label-inside">Informasi</p>
+      <a href="#/panduan" data-nav="panduan"><svg><use href="#i-book"></use></svg><span>Panduan</span></a>
+      <a href="#/batasan" data-nav="batasan"><svg><use href="#i-shield"></use></svg><span>Batasan Model</span></a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="engine-card">
+        <span class="engine-dot" id="engineDot" aria-hidden="true"></span>
+        <div>
+          <strong id="engineTitle">Memeriksa model</strong>
+          <span id="engineText">menghubungi server lokal…</span>
+        </div>
+      </div>
+      <p class="sidebar-note">MobileNetV3 &amp; EfficientNetV2 B0<br>TensorFlow Lite</p>
+    </div>
+  </aside>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="content">
+    <header class="topbar">
+      <button class="icon-btn only-mobile" id="menuBtn" type="button" aria-label="Buka navigasi" aria-expanded="false" aria-controls="sidebar">
+        <svg><use href="#i-menu"></use></svg>
+      </button>
+
+      <div class="topbar-left">
+        <span class="chip chip-live" id="modeChip"><i aria-hidden="true"></i><span id="modeChipText">memeriksa…</span></span>
+        <span class="topbar-note" id="topbarNote">Menghubungi server model</span>
+      </div>
+
+      <div class="topbar-right">
+        <span class="chip chip-soft">
+          <svg><use href="#i-flask"></use></svg>
+          <span>Capstone 2026</span>
+        </span>
+        <span class="avatar" aria-hidden="true">UMB</span>
+      </div>
+    </header>
+
+    <main id="main">
+
+      <!-- ================= DASHBOARD ================= -->
+      <section class="view" data-view="dashboard" hidden>
+        <div class="page-head">
+          <div>
+            <p class="kicker"><span id="todayLabel">—</span> · Sistem klasifikasi terpadu</p>
+            <h1>Pantau kesehatan daun,<br class="only-wide"> tiga komoditas.</h1>
+            <p class="page-sub">
+              Unggah satu foto daun cabai, terong, atau kentang. Model membandingkan pola gejala,
+              menampilkan probabilitas seluruh kelas, dan peta Grad-CAM++ untuk kelas teratas.
+            </p>
+          </div>
+          <div class="page-head-side">
+            <span class="chip chip-soft" id="dashModeChip"><svg><use href="#i-scan"></use></svg><span>memeriksa</span></span>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <article class="card stat">
+            <div>
+              <p class="stat-label">Model terpasang</p>
+              <p class="stat-value"><span id="statModel">0</span><small>/ 3 komoditas</small></p>
+            </div>
+            <span class="stat-icon"><svg><use href="#i-flask"></use></svg></span>
+            <p class="stat-foot" id="statModelFoot">Menunggu pemeriksaan server</p>
+          </article>
+          <article class="card stat">
+            <div>
+              <p class="stat-label">Akurasi set uji</p>
+              <p class="stat-value"><span id="statAcc">—</span><small id="statAccUnit"></small></p>
+            </div>
+            <span class="stat-icon"><svg><use href="#i-chart"></use></svg></span>
+            <p class="stat-foot">Rata-rata model yang terpasang</p>
+          </article>
+          <article class="card stat">
+            <div>
+              <p class="stat-label">Kelas terdaftar</p>
+              <p class="stat-value"><span id="statClasses">0</span><small>label</small></p>
+            </div>
+            <span class="stat-icon"><svg><use href="#i-leaf"></use></svg></span>
+            <p class="stat-foot">Gabungan seluruh komoditas</p>
+          </article>
+          <article class="card stat">
+            <div>
+              <p class="stat-label">Pemindaian tersimpan</p>
+              <p class="stat-value"><span id="statScans">0</span><small>sesi ini</small></p>
+            </div>
+            <span class="stat-icon"><svg><use href="#i-history"></use></svg></span>
+            <p class="stat-foot">Disimpan di peramban, bukan server</p>
+          </article>
+        </div>
+
+        <div class="section-head">
+          <div>
+            <p class="kicker kicker-green">Modul analitik</p>
+            <h2>Pilih komoditas untuk mulai deteksi</h2>
+          </div>
+          <span class="section-note"><i aria-hidden="true"></i> Model dilatih terpisah per komoditas</span>
+        </div>
+
+        <div class="module-grid" id="moduleGrid">
+
+          <article class="card module" data-commodity="cabai">
+            <div class="module-art art-cabai" aria-hidden="true">
+              <svg class="art-veins"><use href="#i-leaf"></use></svg>
+              <span class="art-tag">Capsicum annuum</span>
+              <span class="art-badge" data-badge>—</span>
+            </div>
+            <div class="module-body">
+              <div class="module-title">
+                <h3>Deteksi Daun Cabai</h3>
+                <svg class="module-glyph"><use href="#i-leaf"></use></svg>
+              </div>
+              <p class="module-desc">6 kelas: Anthracnose, Bacterial Spot, Cercospora, Curl Virus, Leaf Curl, dan Healthy Leaf (MobileNetV3-Small).</p>
+              <ul class="tag-list" data-classes></ul>
+              <a class="btn btn-tonal" href="#/deteksi/cabai">
+                <span>Mulai deteksi cabai</span>
+                <svg><use href="#i-arrow"></use></svg>
+              </a>
+            </div>
+          </article>
+
+          <article class="card module" data-commodity="kentang">
+            <div class="module-art art-kentang" aria-hidden="true">
+              <svg class="art-veins"><use href="#i-potato"></use></svg>
+              <span class="art-tag">Solanum tuberosum</span>
+              <span class="art-badge" data-badge>—</span>
+            </div>
+            <div class="module-body">
+              <div class="module-title">
+                <h3>Deteksi Daun Kentang</h3>
+                <svg class="module-glyph"><use href="#i-potato"></use></svg>
+              </div>
+              <p class="module-desc">3 kelas: Early Blight, Late Blight, dan Healthy pada daun kentang (EfficientNetV2-B0 &amp; MobileNetV3-Small).</p>
+              <ul class="tag-list" data-classes></ul>
+              <a class="btn btn-tonal" href="#/deteksi/kentang">
+                <span>Mulai deteksi kentang</span>
+                <svg><use href="#i-arrow"></use></svg>
+              </a>
+            </div>
+          </article>
+
+          <article class="card module" data-commodity="terong">
+            <div class="module-art art-terong" aria-hidden="true">
+              <svg class="art-veins"><use href="#i-eggplant"></use></svg>
+              <span class="art-tag">Solanum melongena</span>
+              <span class="art-badge" data-badge>—</span>
+            </div>
+            <div class="module-body">
+              <div class="module-title">
+                <h3>Deteksi Daun Terong</h3>
+                <svg class="module-glyph"><use href="#i-eggplant"></use></svg>
+              </div>
+              <p class="module-desc">6 kelas: Alternaria, Cercospora, Downy Mildew, Phomopsis Blight, Powdery Mildew, dan Healthy (MobileNetV3-Large).</p>
+              <ul class="tag-list" data-classes></ul>
+              <a class="btn btn-tonal" href="#/deteksi/terong">
+                <span>Mulai deteksi terong</span>
+                <svg><use href="#i-arrow"></use></svg>
+              </a>
+            </div>
+          </article>
+
+        </div>
+
+        <div class="dash-grid">
+          <article class="card panel">
+            <div class="panel-head">
+              <div>
+                <h2>Riwayat pemindaian</h2>
+                <p>Hanya berisi hasil yang benar-benar Anda jalankan di peramban ini.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="clearHistory" type="button" hidden>Hapus riwayat</button>
+            </div>
+            <ul class="history" id="historyList"></ul>
+          </article>
+
+          <article class="card panel">
+            <div class="panel-head">
+              <div>
+                <h2>Sebaran hasil</h2>
+                <p id="distributionNote">Belum ada pemindaian tersimpan.</p>
+              </div>
+            </div>
+            <div class="dist-bar" id="distBar" aria-hidden="true"></div>
+            <ul class="dist-legend" id="distLegend"></ul>
+            <div class="panel-foot">
+              <svg><use href="#i-shield"></use></svg>
+              <span>Data disimpan lokal dengan <code>localStorage</code>; tidak dikirim ke mana pun.</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= DETEKSI ================= -->
+      <section class="view" data-view="deteksi" hidden>
+        <div class="page-head page-head-tight">
+          <div>
+            <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span><span id="cropKicker">Modul agronomi</span></p>
+            <h1 id="cropTitle">Deteksi penyakit daun</h1>
+            <p class="page-sub" id="cropSub">—</p>
+          </div>
+          <div class="metric-pair">
+            <div class="metric-pill">
+              <svg><use href="#i-chart"></use></svg>
+              <div>
+                <span>Akurasi set uji</span>
+                <strong id="cropAcc">—</strong>
+              </div>
+            </div>
+            <div class="metric-pill">
+              <svg><use href="#i-flask"></use></svg>
+              <div>
+                <span>Model aktif</span>
+                <strong id="cropModel">—</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card guide">
+          <span class="guide-icon"><svg><use href="#i-camera"></use></svg></span>
+          <div class="guide-text">
+            <strong>Protokol pengambilan foto</strong>
+            <span>Satu daun memenuhi bingkai, cahaya merata, latar polos. Hindari bayangan tajam dan pantulan air.</span>
+          </div>
+          <ol class="guide-steps">
+            <li><b>1</b> Fokus pada lesi</li>
+            <li><b>2</b> Cahaya difus</li>
+            <li><b>3</b> Latar kontras</li>
+          </ol>
+        </div>
+
+        <div class="work-grid">
+
+          <article class="card panel workspace">
+            <div class="panel-head">
+              <div class="panel-title">
+                <svg><use href="#i-scan"></use></svg>
+                <div>
+                  <h2>Ruang pindai visual</h2>
+                  <p id="cropClassesLine">—</p>
+                </div>
+              </div>
+              <span class="chip chip-ghost" id="fileChip">belum ada berkas</span>
+            </div>
+
+            <div class="scanner" id="dropzone" role="button" tabindex="0"
+                 aria-label="Tarik foto daun ke sini, atau tekan Enter untuk memilih berkas">
+              <img id="preview" alt="Pratinjau daun yang diunggah" hidden>
+              <div class="scanner-grid" aria-hidden="true"></div>
+              <span class="corner tl" aria-hidden="true"></span>
+              <span class="corner tr" aria-hidden="true"></span>
+              <span class="corner bl" aria-hidden="true"></span>
+              <span class="corner br" aria-hidden="true"></span>
+
+              <span class="hud hud-top" aria-hidden="true"><i></i> PRATINJAU SAMPEL</span>
+              <span class="hud hud-bottom" id="hudMeta" aria-hidden="true">menunggu foto</span>
+
+              <div class="scanner-empty" id="scannerEmpty">
+                <span class="scanner-icon"><svg><use href="#i-upload"></use></svg></span>
+                <strong>Tarik &amp; lepas foto daun</strong>
+                <span>atau klik untuk memilih berkas · JPG, PNG, WebP · maks. 5 MB</span>
+                <span class="btn btn-soft btn-sm">Pilih gambar</span>
+              </div>
+
+              <div class="scanline" id="scanline" hidden aria-hidden="true"></div>
+            </div>
+
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden>
+
+            <div class="file-row" id="fileRow" hidden>
+              <span class="file-thumb"><svg><use href="#i-image"></use></svg></span>
+              <div class="file-meta">
+                <strong id="fileName">—</strong>
+                <span id="fileDetail">—</span>
+              </div>
+              <div class="file-actions">
+                <button class="btn btn-ghost btn-sm" id="reset" type="button">
+                  <svg><use href="#i-refresh"></use></svg><span>Ganti</span>
+                </button>
+                <button class="btn btn-danger btn-sm" id="clearFile" type="button">
+                  <svg><use href="#i-trash"></use></svg><span>Hapus</span>
+                </button>
+              </div>
+            </div>
+
+            <p class="hint" id="hint">Satu daun per foto. Latar polos dan cahaya cukup memberi hasil paling baik.</p>
+
+            <button class="btn btn-primary btn-block" id="analyze" type="button" disabled>
+              <svg><use href="#i-spark"></use></svg>
+              <span id="analyzeText">Jalankan analisis</span>
+            </button>
+
+            <p class="disclaimer-inline">
+              <svg><use href="#i-alert"></use></svg>
+              <span>Hasil adalah penyaring awal, bukan diagnosis. Konfirmasi dengan penyuluh sebelum bertindak.</span>
+            </p>
+          </article>
+
+          <article class="card panel result-panel" id="resultPanel">
+            <div class="panel-head">
+              <div class="panel-title">
+                <svg><use href="#i-flask"></use></svg>
+                <div>
+                  <h2>Hasil diagnosis</h2>
+                  <p>Semua kelas, keyakinan, dan peta Grad-CAM++</p>
+                </div>
+              </div>
+              <span class="chip chip-ghost" id="resultChip">belum ada hasil</span>
+            </div>
+
+            <div class="empty-result" id="emptyResult">
+              <div class="empty-lens" aria-hidden="true">
+                <svg viewBox="0 0 200 200">
+                  <circle cx="100" cy="100" r="86"/>
+                  <circle cx="100" cy="100" r="60" stroke-dasharray="1 6"/>
+                  <circle cx="100" cy="100" r="34" stroke-dasharray="1 5"/>
+                  <path d="M100 2v12M100 186v12M2 100h12M186 100h12"/>
+                </svg>
+                <span><svg><use href="#i-leaf"></use></svg></span>
+              </div>
+              <h3>Belum ada daun yang dianalisis</h3>
+              <p>Unggah foto di panel kiri, lalu jalankan analisis. Hasil akan muncul di sini beserta tingkat keyakinan tiap kelas dan peta Grad-CAM++.</p>
+            </div>
+
+            <div class="result" id="result" hidden aria-live="polite">
+              <div class="verdict">
+                <div class="verdict-copy">
+                  <span class="chip chip-state" id="verdictState">Terdeteksi</span>
+                  <h2 id="verdictLabel">—</h2>
+                  <p id="verdictLatin" class="verdict-latin"></p>
+                  <p class="verdict-note" id="verdictNote"></p>
+                </div>
+
+                <div class="ring-wrap">
+                  <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="ring-track" cx="60" cy="60" r="52"/>
+                    <circle class="ring-value" id="ringValue" cx="60" cy="60" r="52"/>
+                  </svg>
+                  <div class="ring-label">
+                    <span id="verdictScore"><span class="score-line">0<small>%</small></span></span>
+                    <small>keyakinan</small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="cam-grid" id="camGrid" hidden>
+                <figure>
+                  <img id="camAsli" alt="Citra daun asli">
+                  <figcaption>Citra asli</figcaption>
+                </figure>
+                <figure>
+                  <img id="camPanas" alt="Overlay Grad-CAM++ pada citra daun">
+                  <figcaption>Grad-CAM++</figcaption>
+                </figure>
+              </div>
+
+              <ul class="probs" id="probs"></ul>
+
+              <div class="advice" id="advice">
+                <div class="advice-block">
+                  <h3><svg><use href="#i-scan"></use></svg> Ciri yang sesuai</h3>
+                  <ul id="adviceSigns"></ul>
+                </div>
+                <div class="advice-block">
+                  <h3><svg><use href="#i-spark"></use></svg> Langkah awal</h3>
+                  <ul id="adviceSteps"></ul>
+                </div>
+              </div>
+
+              <p class="caveat" id="caveat"></p>
+
+              <div class="result-actions">
+                <button class="btn btn-tonal" id="scanAgain" type="button">
+                  <svg><use href="#i-refresh"></use></svg><span>Pindai daun lain</span>
+                </button>
+                <button class="btn btn-ghost" id="copySummary" type="button">
+                  <svg><use href="#i-copy"></use></svg><span>Salin ringkasan</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+        </div>
+
+      </section>
+
+      <!-- ================= PANDUAN ================= -->
+      <section class="view" data-view="panduan" hidden>
+        <div class="page-head">
+          <div>
+            <p class="kicker kicker-green">Panduan</p>
+            <h1>Tiga langkah,<br class="only-wide"> satu foto.</h1>
+            <p class="page-sub">Alur yang dipakai model dan hal yang perlu Anda siapkan sebelum memotret.</p>
+          </div>
+        </div>
+
+        <ol class="step-grid">
+          <li class="card step-card">
+            <span class="step-num">01</span>
+            <span class="stat-icon"><svg><use href="#i-camera"></use></svg></span>
+            <h2>Ambil foto</h2>
+            <p>Fokus pada satu daun, penuhi bingkai, hindari bayangan tajam dan latar yang ramai. Foto dari jarak 20–30 cm dengan cahaya siang tidak langsung.</p>
+          </li>
+          <li class="card step-card">
+            <span class="step-num">02</span>
+            <span class="stat-icon"><svg><use href="#i-flask"></use></svg></span>
+            <h2>Pilih komoditas</h2>
+            <p>Model cabai, terong, dan kentang dilatih terpisah karena daftar kelas dan bentuk gejalanya berbeda. Memilih komoditas yang salah membuat hasil tidak berarti.</p>
+          </li>
+          <li class="card step-card">
+            <span class="step-num">03</span>
+            <span class="stat-icon"><svg><use href="#i-chart"></use></svg></span>
+            <h2>Baca hasil</h2>
+            <p>Seluruh probabilitas kelas ditampilkan sehingga keraguan model terlihat, lengkap dengan peta Grad-CAM++.</p>
+          </li>
+        </ol>
+
+        <div class="card prose-card">
+          <h2>Menyiapkan foto yang baik</h2>
+          <div class="prose-cols">
+            <ul>
+              <li>Satu daun, bukan satu ranting. Daun lain di bingkai mengaburkan gejala utama.</li>
+              <li>Isi 70–90% bingkai dengan daun. Model menerima gambar persegi 224 px.</li>
+              <li>Gunakan cahaya tidak langsung. Sinar matahari langsung membuat bercak basah sulit dibedakan.</li>
+            </ul>
+            <ul>
+              <li>Hindari latar bertekstur seperti tanah, mulsa, atau keranjang panen.</li>
+              <li>Jangan memakai filter, zoom digital, atau kompresi berlebihan.</li>
+              <li>Untuk gejala samar, ambil tiga foto dari sisi berbeda.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= BATASAN ================= -->
+      <section class="view" data-view="batasan" hidden>
+        <div class="page-head">
+          <div>
+            <p class="kicker kicker-green">Batasan model</p>
+            <h1>Yang perlu diketahui<br class="only-wide"> sebelum percaya.</h1>
+            <p class="page-sub">
+              Model ini diuji pada dataset yang terbatas. Angka akurasi dilaporkan bersama
+              interval kepercayaan, dan penurunan performa pada foto lapangan ikut dicatat.
+            </p>
+          </div>
+        </div>
+
+        <div class="limit-grid">
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-image"></use></svg></span>
+            <h2>Latar memengaruhi hasil</h2>
+            <p>Daun di atas meja putih tidak sama dengan daun di kebun. Perbedaan latar dan pencahayaan adalah sumber kesalahan terbesar saat model dipakai di lapangan.</p>
+          </article>
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-chart"></use></svg></span>
+            <h2>Kelas jarang lebih rapuh</h2>
+            <p>Kelas dengan jumlah sampel sedikit punya tingkat kesalahan lebih tinggi. Lihat sebaran kelas pada set uji, bukan hanya akurasi keseluruhan.</p>
+          </article>
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-alert"></use></svg></span>
+            <h2>Bukan pengganti diagnosis</h2>
+            <p>Model tidak mengenali hama, defisiensi hara, kerusakan pestisida, atau infeksi campuran. Gunakan sebagai penyaring awal, bukan keputusan akhir.</p>
+          </article>
+        </div>
+
+        <div class="card prose-card">
+          <h2>Cara membaca angka akurasi</h2>
+          <p>
+            Akurasi pada kartu komoditas berasal dari <code>metrics.acc</code> di berkas
+            <code>meta.json</code> tiap model — yaitu performa pada set uji yang dipisah
+            berdasarkan <em>leaf_id</em>, bukan berdasarkan nama berkas. Angka itu tidak
+            menjamin performa pada foto kebun yang berbeda kamera, jam, dan cara pengambilan.
+          </p>
+          <p>
+            Karena itu antarmuka ini tidak menampilkan klaim “akurasi produksi”. Yang ditampilkan
+            adalah hasil satu citra, seluruh probabilitas kelas, dan peringatan saat keyakinan rendah.
+          </p>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <span>Capstone Teknik Informatika · Universitas Mercu Buana · 2026</span>
+      <span class="footer-note">
+        MobileNetV3 &amp; EfficientNetV2 B0 · TensorFlow Lite
+      </span>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <svg><use href="#i-check"></use></svg>
+  <span id="toastText">—</span>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "commodity": "terong",
+  "arch": "MobileNetV3-Large",
+  "img_size": 224,
+  "classes": [
+    "Alternaria Leaf Spot",
+    "Cercospora Leaf Spot",
+    "Downy mildew",
+    "Healthy",
+    "Phomopsis Blight",
+    "Powdery mildew"
+  ],
+  "metrics": {
+    "acc": 0.8734219269102991,
+    "f1_macro": 0.8735878963419134,
+    "precision_macro": 0.8745247013408198,
+    "recall_macro": 0.8736601307189542,
+    "cv_5fold": {
+      "acc_mean": 0.8734219269102991,
+      "acc_std": 0.015287807793812027,
+      "f1_mean": 0.8735878963419134,
+      "precision_mean": 0.8745247013408198,
+      "recall_mean": 0.8736601307189542
+    }
+  },
+  "quantization": {
+    "mode": "float32"
+  },
+  "input": "RGB, ukuran img_size x img_size, piksel 0-255 (normalisasi sudah di dalam model)",
+  "output": "probabilitas softmax sesuai urutan labels.json"
+}

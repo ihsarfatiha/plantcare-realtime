@@ -1,0 +1,18 @@
+# Server antarmuka + inferensi
+Flask>=3.0
+numpy>=1.26
+Pillow>=10.0
+opencv-python-headless>=4.9
+
+# Runtime TensorFlow Lite — pilih salah satu:
+#
+#   Windows / macOS / Linux (CPU, tanpa TensorFlow penuh):
+#       pip install ai-edge-litert
+#
+#   Linux ARM (Raspberry Pi, server kecil):
+#       pip install tflite-runtime
+#
+#   Bila keduanya tidak tersedia:
+#       pip install tensorflow
+#
+# Kode di app.py mencoba ketiganya berurutan, jadi cukup satu yang terpasang.

@@ -1,0 +1,152 @@
+# -*- coding: utf-8 -*-
+"""Uji server tanpa model asli: interpreter TFLite dipalsukan.
+
+Yang diuji: pemindaian artifacts, pemilihan model, kuantisasi masukan,
+pembacaan keluaran, kontrak JSON, dan rute antarmuka.
+"""
+import io
+import json
+import shutil
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+import app as srv
+
+GAGAL = []
+
+
+def cek(nama, syarat, tambahan=""):
+    print(("OK   " if syarat else "GAGAL") + " : " + nama + (" " + tambahan if tambahan else ""))
+    if not syarat:
+        GAGAL.append(nama)
+
+
+# ---------- interpreter palsu ----------
+
+class FakeInterp:
+    terakhir = {}
+
+    def __init__(self, model_path):
+        FakeInterp.terakhir["path"] = str(model_path)
+        self.x = None
+
+    def allocate_tensors(self):
+        pass
+
+    def get_input_details(self):
+        return [{"index": 0, "dtype": np.uint8, "quantization": (0.5, 128)}]
+
+    def get_output_details(self):
+        return [{"index": 1, "dtype": np.uint8, "quantization": (1 / 256, 0)}]
+
+    def set_tensor(self, idx, val):
+        self.x = val
+        FakeInterp.terakhir["x"] = val
+
+    def invoke(self):
+        pass
+
+    def get_tensor(self, idx):
+        # 12 + 200 + 44 = 256 -> jumlah probabilitas tepat 1,0 tanpa softmax
+        return np.array([[12, 200, 44]], dtype=np.uint8)
+
+
+srv._interpreter = lambda path: FakeInterp(path)
+
+# ---------- artifacts tiruan ----------
+
+tmp = Path(tempfile.mkdtemp(prefix="uji_artefak_"))
+for komoditas, arch, acc in [("cabai", "mobilenetv3large", 0.91),
+                             ("cabai", "efficientnetv2b0", 0.88),
+                             ("terong", "mobilenetv3large", 0.85)]:
+    folder = tmp / f"{komoditas}__{arch}"
+    folder.mkdir(parents=True)
+    (folder / "model.tflite").write_bytes(b"bukan model asli")
+    (folder / "labels.json").write_text(json.dumps(["bercak", "hawar", "sehat"]), "utf-8")
+    (folder / "meta.json").write_text(json.dumps({
+        "tag": folder.name, "commodity": komoditas, "arch": arch, "img_size": 224,
+        "input_range": [0, 255], "color_order": "RGB",
+        "classes": ["bercak", "hawar", "sehat"],
+        "metrics": {"acc": acc}, "quantization": {"mode": "int8", "size_mb": 3.1},
+    }), "utf-8")
+
+srv.ARTEFAK = tmp
+srv._TERBAIK = srv.pindai_model()
+srv._BUNDEL.clear()
+
+klien = srv.app.test_client()
+
+# ---------- health ----------
+
+r = klien.get("/api/health")
+data = r.get_json()
+cek("health 200", r.status_code == 200)
+cek("model terpilih 2 komoditas", len(data["models"]) == 2, str(data["models"]))
+cek("cabai memakai akurasi tertinggi",
+    data["commodities"]["cabai"]["tag"] == "cabai__mobilenetv3large")
+
+# ---------- prediksi ----------
+
+buf = io.BytesIO()
+Image.new("RGB", (640, 480), (60, 120, 40)).save(buf, "JPEG")
+buf.seek(0)
+
+r = klien.post("/api/predict",
+               data={"file": (buf, "daun_leaf03.jpg"), "commodity": "cabai"},
+               content_type="multipart/form-data")
+hasil = r.get_json()
+cek("predict 200", r.status_code == 200, str(hasil)[:90])
+cek("label benar", hasil.get("label") == "hawar", hasil.get("label"))
+cek("confidence 0,781", abs(hasil.get("confidence", 0) - 0.78125) < 1e-6,
+    str(hasil.get("confidence")))
+cek("top3 tiga baris", len(hasil.get("top3", [])) == 3)
+cek("top3 terurut", hasil["top3"][0][0] == "hawar" and hasil["top3"][0][1] >= hasil["top3"][1][1])
+cek("nama model rapi", hasil.get("model") == "mobilenetv3large \u00b7 int8", str(hasil.get("model")))
+cek("latensi numerik", isinstance(hasil.get("latency_ms"), (int, float)))
+
+x = FakeInterp.terakhir.get("x")
+cek("masukan uint8", getattr(x, "dtype", None) == np.uint8)
+cek("bentuk masukan 1x224x224x3", getattr(x, "shape", None) == (1, 224, 224, 3), str(getattr(x, "shape", None)))
+
+# kuantisasi diuji dengan warna pasti, tanpa kompresi JPEG
+pasti = Image.fromarray(np.full((8, 8, 3), (0, 255, 0), dtype=np.uint8))
+xp = srv.bundel("cabai")._masukan(pasti)
+cek("piksel 0 -> 128", int(xp[0, 0, 0, 0]) == 128, str(int(xp[0, 0, 0, 0])))
+cek("piksel 255 -> 255 (terpotong)", int(xp[0, 0, 0, 1]) == 255, str(int(xp[0, 0, 0, 1])))
+
+# ---------- jalur galat ----------
+
+r = klien.post("/api/predict",
+               data={"file": (io.BytesIO(b"x"), "a.jpg"), "commodity": "kentang"},
+               content_type="multipart/form-data")
+cek("komoditas tanpa model -> 400", r.status_code == 400, r.get_json().get("error", "")[:60])
+
+buf2 = io.BytesIO(b"bukan gambar")
+r = klien.post("/api/predict",
+               data={"file": (buf2, "x.jpg"), "commodity": "cabai"},
+               content_type="multipart/form-data")
+cek("berkas rusak -> 400", r.status_code == 400)
+
+r = klien.post("/api/predict", data={"commodity": "cabai"},
+               content_type="multipart/form-data")
+cek("tanpa berkas -> 400", r.status_code == 400)
+
+# ---------- antarmuka ----------
+
+r = klien.get("/")
+cek("halaman utama 200", r.status_code == 200 and b"PlantCare AI" in r.data)
+r = klien.get("/styles.css")
+cek("styles.css 200", r.status_code == 200 and b"--primary-container" in r.data)
+r = klien.get("/app.js")
+cek("app.js 200", r.status_code == 200 and b"periksaServer" in r.data)
+r = klien.get("/app.py")
+cek("app.py tidak disajikan", r.status_code == 404)
+
+shutil.rmtree(tmp, ignore_errors=True)
+
+print()
+print("SEMUA LOLOS" if not GAGAL else f"{len(GAGAL)} GAGAL: {GAGAL}")
+raise SystemExit(0 if not GAGAL else 1)

@@ -1,0 +1,27 @@
+{
+  "commodity": "kentang",
+  "arch": "EfficientNetV2-B0",
+  "img_size": 224,
+  "classes": [
+    "Early_Blight",
+    "Healthy",
+    "Late_Blight"
+  ],
+  "metrics": {
+    "acc": 0.9884560260728219,
+    "f1_macro": 0.9879966789166402,
+    "precision_macro": 0.986679541448356,
+    "recall_macro": 0.9895450205756456,
+    "cv_5fold": {
+      "acc_mean": 0.9884560260728219,
+      "f1_mean": 0.9879966789166402,
+      "precision_mean": 0.986679541448356,
+      "recall_mean": 0.9895450205756456
+    }
+  },
+  "quantization": {
+    "mode": "float32"
+  },
+  "input": "RGB, ukuran img_size x img_size, piksel 0-255 (normalisasi sudah di dalam model)",
+  "output": "probabilitas softmax sesuai urutan labels.json"
+}

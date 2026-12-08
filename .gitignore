@@ -4,7 +4,7 @@ __pycache__/
 .venv/
 venv/
 
-# Node (vendor/ sudah berisi berkas yang dibutuhkan)
+# Node
 node_modules/
 
 # OS / editor
