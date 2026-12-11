@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "upload_limit_mb": 8,
+  "xai": {
+    "gradcam": "Grad-CAM",
+    "gradcam++": "Grad-CAM++"
+  },
+  "uncertainty": {
+    "min_confidence": 0.5,
+    "max_entropy": 0.85,
+    "min_leaf_ratio": 0.15
+  },
+  "commodities": {
+    "cabai": {
+      "nama": "Cabai",
+      "latin": "Capsicum annuum L.",
+      "bundle": "cabai__MobileNetV3-Small",
+      "arch": "MobileNetV3-Small",
+      "acc": 0.981672394043528,
+      "f1_macro": 0.9824877710108835,
+      "mode": "float32",
+      "img_size": 224,
+      "size_mb": 3.58,
+      "xai": "gradcam++",
+      "classes": [
+        "Anthracnose",
+        "Bacterial_Spot",
+        "Cercospora_Leaf_Spot",
+        "Curl_Virus",
+        "Healthy_Leaf",
+        "Leaf_Curl_Disease"
+      ],
+      "note": "Model aktif cabai: MobileNetV3-Small (98,17%). Laporan individu cabai membandingkan Grad-CAM dan Grad-CAM++; aplikasi menampilkan Grad-CAM++ untuk kelas teratas.",
+      "kelas_demo": [
+        "Anthracnose",
+        "Bacterial_Spot",
+        "Cercospora_Leaf_Spot",
+        "Curl_Virus",
+        "Healthy_Leaf",
+        "Leaf_Curl_Disease"
+      ],
+      "garis_kelas": "Anthracnose · Bacterial_Spot · Cercospora_Leaf_Spot · Curl_Virus · Healthy_Leaf · Leaf_Curl_Disease"
+    },
+    "kentang": {
+      "nama": "Kentang",
+      "latin": "Solanum tuberosum L.",
+      "bundle": "kentang__EfficientNetV2-B0",
+      "arch": "EfficientNetV2-B0",
+      "acc": 0.9884560260728219,
+      "f1_macro": 0.9879966789166402,
+      "mode": "float32",
+      "img_size": 224,
+      "size_mb": 22.36,
+      "xai": "gradcam",
+      "classes": [
+        "Early_Blight",
+        "Healthy",
+        "Late_Blight"
+      ],
+      "note": "Model aktif kentang: EfficientNetV2-B0 (98,85%). Pratinjau dan analisis detail memakai model yang sama; laporan individu kentang memakai Grad-CAM.",
+      "kelas_demo": ["Early_Blight", "Healthy", "Late_Blight"],
+      "garis_kelas": "Early_Blight · Healthy · Late_Blight"
+    },
+    "terong": {
+      "nama": "Terong",
+      "latin": "Solanum melongena L.",
+      "bundle": "terong__MobileNetV3-Large",
+      "arch": "MobileNetV3-Large",
+      "acc": 0.8734219269102991,
+      "f1_macro": 0.8735878963419134,
+      "mode": "float32",
+      "img_size": 224,
+      "size_mb": 11.39,
+      "xai": "gradcam++",
+      "classes": [
+        "Alternaria Leaf Spot",
+        "Cercospora Leaf Spot",
+        "Downy mildew",
+        "Healthy",
+        "Phomopsis Blight",
+        "Powdery mildew"
+      ],
+      "note": "Model aktif terong: MobileNetV3-Large (87,34% ± 1,53% pada 5-fold). Laporan individu terong memakai Grad-CAM++.",
+      "kelas_demo": [
+        "Alternaria Leaf Spot",
+        "Cercospora Leaf Spot",
+        "Downy mildew",
+        "Healthy",
+        "Phomopsis Blight",
+        "Powdery mildew"
+      ],
+      "garis_kelas": "Alternaria Leaf Spot · Cercospora Leaf Spot · Downy mildew · Healthy · Phomopsis Blight · Powdery mildew"
+    }
+  },
+  "evaluation": {
+    "cabai": [
+      { "file": "cabai_confusion_matrix.png", "title": "Confusion matrix 6 kelas", "group": "Kinerja" },
+      { "file": "cabai_efisiensi.png", "title": "Efisiensi model", "group": "Kinerja" },
+      { "file": "cabai_kurva_pelatihan.png", "title": "Kurva pelatihan", "group": "Pelatihan" },
+      { "file": "cabai_pembagian_data.png", "title": "Pembagian data", "group": "Data" },
+      { "file": "cabai_distribusi_kelas.png", "title": "Distribusi kelas", "group": "Data" },
+      { "file": "cabai_contoh_kelas.png", "title": "Contoh citra per kelas", "group": "Data" },
+      { "file": "cabai_gradcam.png", "title": "Galeri Grad-CAM / Grad-CAM++", "group": "XAI" },
+      { "file": "cabai_gradcam_kesalahan.png", "title": "XAI pada prediksi salah", "group": "XAI" },
+      { "file": "cabai_xai_kuantitatif.png", "title": "Metrik XAI kuantitatif", "group": "XAI" }
+    ],
+    "kentang": [
+      { "file": "kentang_cm_agregat.png", "title": "Confusion matrix agregat", "group": "Kinerja" },
+      { "file": "kentang_metrik_5fold.png", "title": "Metrik 5-fold", "group": "Kinerja" },
+      { "file": "kentang_per_kelas.png", "title": "Metrik per kelas", "group": "Kinerja" },
+      { "file": "kentang_efisiensi.png", "title": "Efisiensi model", "group": "Kinerja" },
+      { "file": "kentang_cm_mv3_fold1.png", "title": "Confusion matrix MobileNetV3 fold 1", "group": "Kinerja" },
+      { "file": "kentang_cm_eff_fold2.png", "title": "Confusion matrix EfficientNetV2 fold 2", "group": "Kinerja" },
+      { "file": "kentang_kurva_mv3_fold1.png", "title": "Kurva MobileNetV3 fold 1", "group": "Pelatihan" },
+      { "file": "kentang_kurva_eff_fold2.png", "title": "Kurva EfficientNetV2 fold 2", "group": "Pelatihan" },
+      { "file": "kentang_eda_distribusi.png", "title": "Distribusi data", "group": "Data" },
+      { "file": "kentang_sampel_uji.png", "title": "Sampel uji", "group": "Data" },
+      { "file": "kentang_gradcam.png", "title": "Galeri Grad-CAM", "group": "XAI" }
+    ],
+    "terong": [
+      { "file": "terong_cm_mv3_fold2.png", "title": "Confusion matrix MobileNetV3 fold 2", "group": "Kinerja" },
+      { "file": "terong_cm_eff_fold3.png", "title": "Confusion matrix EfficientNetV2 fold 3", "group": "Kinerja" },
+      { "file": "terong_kurva_mv3_fold2.png", "title": "Kurva MobileNetV3 fold 2", "group": "Pelatihan" },
+      { "file": "terong_kurva_eff_fold3.png", "title": "Kurva EfficientNetV2 fold 3", "group": "Pelatihan" },
+      { "file": "terong_gradcam_fold2.png", "title": "Galeri Grad-CAM++", "group": "XAI" }
+    ]
+  }
+}

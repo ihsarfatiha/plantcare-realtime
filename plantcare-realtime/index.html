@@ -43,7 +43,7 @@
 
         <div class="stage-warning" id="stageWarning" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
-          <span id="stageWarningText">Kamera tampak gelap.</span>
+          <span id="stageWarningText">Kualitas frame perlu diperbaiki.</span>
         </div>
 
         <div class="stage-bottom">
@@ -82,10 +82,12 @@
           <span>Kamera</span>
           <select id="cameraSelect" aria-label="Pilih kamera"></select>
         </label>
-        <button type="button" id="detailBtn" class="btn btn-tonal" disabled>Analisis detail · Grad-CAM++</button>
+        <button type="button" id="detailBtn" class="btn btn-tonal" disabled>Analisis detail · XAI</button>
       </div>
-      <p class="controls-note">
-        Pratinjau berjalan di perangkat pada 10–30 fps. Tombol <strong>Analisis detail</strong> mengirim satu frame ke server untuk menghitung Grad-CAM++.
+      <p class="controls-note" id="controlsNote">
+        Pratinjau berjalan di perangkat (±6–30 fps tergantung model dan jumlah thread). Tombol
+        <strong>Analisis detail</strong> mengirim satu frame ke server untuk menghitung
+        Grad-CAM / Grad-CAM++ sesuai komoditas.
       </p>
     </section>
 
@@ -113,6 +115,18 @@
 
       <section class="card">
         <div class="card-head">
+          <h2>Kualitas frame</h2>
+          <span class="card-tag" id="qualityTag">—</span>
+        </div>
+        <div class="quality-rows" id="qualityRows"></div>
+        <p class="quality-note">
+          Diperiksa tiap frame: area daun, ketajaman (varians Laplacian), dan rentang cahaya.
+          Frame bermasalah tidak dikunci menjadi label.
+        </p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
           <h2>Kinerja</h2>
           <span class="card-tag" id="backendTag">WASM · CPU</span>
         </div>
@@ -121,6 +135,7 @@
           <div><dt>Ukuran input</dt><dd>224 × 224 px</dd></div>
           <div><dt>Inferensi</dt><dd id="perfLatency">—</dd></div>
           <div><dt>Frame rate</dt><dd id="perfFps">—</dd></div>
+          <div><dt>Thread WASM</dt><dd id="perfThreads">—</dd></div>
           <div><dt>Kamera</dt><dd id="perfCamera">—</dd></div>
         </dl>
         <label class="fps-control" for="fpsSelect">
@@ -132,15 +147,28 @@
             <option value="30">30 fps</option>
           </select>
         </label>
+        <p class="quality-note">
+          Thread WASM dinaikkan otomatis (maks. 2) untuk menambah fps. Trade-off: CPU lebih sibuk,
+          perangkat lebih panas, dan baterai lebih cepat habis. Turunkan target fps bila perlu.
+        </p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Riwayat sesi</h2>
+          <span class="card-tag" id="historyTag">kosong</span>
+        </div>
+        <ul class="session-list" id="historyList"></ul>
+        <button type="button" class="btn btn-ghost btn-block btn-sm" id="clearSession" hidden>Kosongkan riwayat sesi</button>
       </section>
 
       <section class="card note-card">
         <h2>Batas yang perlu diketahui</h2>
         <ul>
           <li>Hasil adalah bantuan skrining, bukan diagnosis final.</li>
-          <li>Pratinjau kamera memakai model ringan; angka akurasi mengikuti model yang ditampilkan.</li>
-          <li>Grad-CAM++ hanya dihitung saat tombol analisis detail ditekan.</li>
-          <li>Foto buram, bayangan keras, atau daun di luar bingkai menurunkan keandalan.</li>
+          <li>Label hanya dikunci bila keyakinan, margin, dan kualitas frame memadai; jika tidak, antarmuka menampilkan <strong>Belum yakin</strong>.</li>
+          <li>Pratinjau memakai model WASM di perangkat; analisis detail memakai model server yang sama untuk komoditas tersebut.</li>
+          <li>Grad-CAM untuk kentang, Grad-CAM++ untuk cabai dan terong, hanya dihitung saat tombol analisis detail ditekan.</li>
         </ul>
       </section>
     </aside>
@@ -157,8 +185,8 @@
     <div class="dialog-body">
       <div class="detail-visual">
         <figure>
-          <img id="detailCam" alt="Peta panas Grad-CAM++ pada frame yang dianalisis">
-          <figcaption>Grad-CAM++</figcaption>
+          <img id="detailCam" alt="Peta XAI pada frame yang dianalisis">
+          <figcaption id="detailCamCap">Peta XAI</figcaption>
         </figure>
         <figure>
           <img id="detailOriginal" alt="Frame asli yang dianalisis">

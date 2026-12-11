@@ -1540,3 +1540,145 @@ main { padding: 24px 24px 44px; flex: 1; }
   .arch-metrics { grid-template-columns: repeat(2, 1fr); }
   .report-grid { grid-template-columns: 1fr; }
 }
+
+/* -------------------------------------------------- riwayat & ketidakpastian */
+
+.history-thumb {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-low);
+  color: var(--primary);
+  display: grid; place-items: center;
+  flex: none;
+}
+.history-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.history-thumb svg { width: 17px; height: 17px; }
+
+.history-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.history-title strong { min-width: 0; }
+.history-model { font-variant-numeric: tabular-nums; }
+.history-badge {
+  flex: none;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  line-height: 1.2;
+}
+.history-badge.is-demo { background: var(--surface-container); color: var(--muted); }
+.history-badge.is-warn { background: var(--warn-soft); color: var(--warn); }
+.history-item.is-demo .history-main strong { color: var(--muted); }
+
+.uncertain {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 11px 13px;
+  margin-bottom: 12px;
+  border-radius: 11px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.uncertain svg { width: 17px; height: 17px; flex: none; margin-top: 1px; }
+
+/* ------------------------------------------------------------- evaluasi */
+
+.eval-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-container);
+  margin-bottom: 12px;
+}
+.eval-tab {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease;
+}
+.eval-tab:hover { color: var(--primary); }
+.eval-tab.is-active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow); }
+
+.eval-note { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+
+.eval-grid { display: flex; flex-direction: column; gap: 8px; }
+.eval-group-title {
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--secondary);
+  margin: 16px 0 2px;
+}
+.eval-group-title:first-child { margin-top: 0; }
+.eval-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+.eval-card {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  cursor: zoom-in;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.eval-card:hover,
+.eval-card:focus-visible { transform: translateY(-2px); box-shadow: var(--shadow); outline: none; }
+.eval-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--surface-low);
+}
+.eval-card figcaption {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.eval-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 44px 20px;
+  color: var(--muted);
+}
+.eval-empty svg { width: 34px; height: 34px; color: var(--primary-dim); }
+.eval-empty h2 {
+  font-family: var(--font-head);
+  font-size: 16px;
+  color: var(--ink);
+}
+.eval-empty p { font-size: 12px; max-width: 52ch; }
+.eval-empty code {
+  background: var(--surface-low);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+@media (max-width: 560px) {
+  .eval-row { grid-template-columns: 1fr 1fr; }
+  .eval-tab { padding: 7px 12px; }
+}

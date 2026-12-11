@@ -3,33 +3,39 @@
 Aplikasi web terpisah untuk klasifikasi penyakit daun secara **realtime di perangkat**.
 Pratinjau kamera memakai TensorFlow Lite (WASM) langsung di browser, tanpa mengirim
 frame ke server. Tombol **Analisis detail** mengirim satu frame ke server Flask utama
-untuk menghitung **Grad-CAM++**.
+untuk menghitung peta XAI: **Grad-CAM** untuk kentang, **Grad-CAM++** untuk cabai dan
+terong.
 
 ## Menjalankan
 
 Butuh dua proses.
 
-1. Server model dan Grad-CAM++ (folder `web/web`):
+1. Server model dan XAI (folder `web`):
 
    ```powershell
-   cd "C:\CP - BERSAMA\web\web"
+   cd "D:\Semester_7\Capstone Project\website\plantcare-realtime\web"
    python app.py
    ```
 
    Server berjalan di `http://127.0.0.1:8000`.
 
-2. Server realtime (folder ini):
+2. Server realtime (folder ini, `plantcare-realtime/plantcare-realtime`):
 
    ```powershell
-   cd "C:\CP - BERSAMA\web-realtime"
+   cd "D:\Semester_7\Capstone Project\website\plantcare-realtime\plantcare-realtime"
    python serve.py
    ```
 
    Buka `http://127.0.0.1:8011`.
 
-`serve.py` menyajikan berkas statis dan meneruskan `/api/*` ke server di port 8000.
+`serve.py` menyajikan berkas antarmuka dan meneruskan `/api/*` ke server di port 8000.
 Jika server analisis tidak berjalan, pratinjau kamera tetap bekerja; hanya tombol
 analisis detail yang menampilkan pesan galat.
+
+Model pratinjau dibaca dari `models/<komoditas>__<arsitektur>/`. Daftar model aktif,
+akurasi, dan metode XAI berasal dari registry terpusat di
+`../config/models.json`; jangan menyunting daftar model secara terpisah di README
+atau JavaScript.
 
 ## Cara kerja
 
@@ -37,31 +43,55 @@ analisis detail yang menampilkan pesan galat.
   Target 10–30 fps, dapat diubah di panel Kinerja.
 - **Stabilisasi**: probabilitas dirata-ratakan dari 6 frame terakhir; label utama
   baru dikunci setelah kelas teratas bertahan 3 frame.
+- **Kalibrasi & abstention**: probabilitas dilembutkan dengan temperature scaling
+  (`softmax(log(p)/T)`, `T = 1,35`), lalu frame ditolak menjadi **Belum yakin** bila
+  keyakinan < 55%, margin dua kelas teratas < 0,12, entropi ternormalisasi > 0,72,
+  area daun < 12%, gambar buram, atau cahaya di luar rentang. Nilai `T` adalah pilihan
+  konservatif, bukan hasil fitting pada set validasi.
+- **Kualitas frame**: area daun (rasio piksel tersaturasi), ketajaman (varians
+  Laplacian pada grid sampel), dan cahaya (luminance + rasio overexposure) diperiksa
+  tiap frame. Peringatan muncul setelah 3 frame bermasalah.
+- **Riwayat sesi**: hasil yang terkunci disimpan di memori (maks. 8, hanya selama tab
+  terbuka), lengkap dengan thumbnail dan model. Tidak ada data yang dikirim ke server.
 - **Analisis detail**: satu frame (center-crop, JPEG) dikirim ke `/api/predict`.
-  Server mengembalikan label, seluruh probabilitas, dan peta Grad-CAM++.
+  Server mengembalikan label, seluruh probabilitas, kualitas citra, dan peta
+  Grad-CAM/Grad-CAM++ beserta nama model yang dipakai.
 
 ## Model pratinjau
 
-| Komoditas | Model pratinjau | Akurasi | Catatan |
+| Komoditas | Model pratinjau & detail | Akurasi | XAI |
 |---|---|---|---|
-| Cabai | MobileNetV3-Small | 98,17% | model aktif |
-| Kentang | MobileNetV3-Small | 97,57% | pratinjau cepat; detail memakai EfficientNetV2-B0 (98,85%) |
-| Terong | MobileNetV3-Large | 87,34% | rata-rata 5-fold |
+| Cabai | MobileNetV3-Small | 98,17% | Grad-CAM++ |
+| Kentang | EfficientNetV2-B0 | 98,85% | Grad-CAM |
+| Terong | MobileNetV3-Large | 87,34% | Grad-CAM++ |
 
-EfficientNetV2-B0 untuk kentang membutuhkan sekitar 178 ms per frame di WASM
-(±5,6 fps), sehingga tidak cocok untuk pratinjau 10–30 fps. Model tersebut tetap
-dipakai saat analisis detail di server.
+Pratinjau dan analisis detail memakai bundel yang sama per komoditas supaya label
+konsisten. EfficientNetV2-B0 untuk kentang lebih berat di WASM (sekitar 6–10 fps pada
+CPU 2 thread), jadi gunakan target fps yang lebih rendah bila perangkat terasa berat.
+
+### Thread WASM
+
+`numThreads` diatur otomatis: `min(2, hardwareConcurrency)`. Menambah thread biasanya
+menaikkan fps, tetapi membuat CPU lebih sibuk, perangkat lebih panas, dan baterai lebih
+cepat habis. Nilai 2 dipilih karena build TFLite WASM tertentu dapat macet bila dipaksa
+4 thread; turunkan ke 1 (atau target fps) bila perangkat terasa berat. Inferensi
+multi-thread membutuhkan header COOP/COEP; `serve.py` sudah memasangnya.
 
 ## Struktur
 
 ```
-web-realtime/
+plantcare-realtime/
 ├── index.html
 ├── styles.css
 ├── app.js
 ├── serve.py
 ├── vendor/            # TensorFlow.js, TFLite WASM
-└── models/            # model.tflite + labels.json untuk pratinjau
+├── models/            # model.tflite + labels.json untuk pratinjau
+└── README.md
+
+../config/models.json  # registry model, ambang, dan daftar aset evaluasi
+../web/app.py          # server inferensi + XAI
+../web/artifacts/      # bundel model yang dipakai server
 ```
 
 ## Jika kamera hitam
@@ -74,8 +104,20 @@ web-realtime/
 - Jika hanya ada satu kamera: periksa penutup fisik kamera, buka
   **Windows Settings → Privacy & security → Camera**, dan tutup aplikasi lain
   yang sedang memakai kamera (Teams, Zoom, Camera).
-- Frame yang terlalu gelap ditandai **Gambar gelap**; aplikasi tidak menampilkan
-  label penyakit dari frame hitam.
+- Frame yang terlalu gelap atau buram ditandai di panel **Kualitas frame** dan tidak
+  dikunci menjadi label penyakit.
+
+## Catatan keamanan
+
+- Default bind `127.0.0.1`. Jangan set `HOST=0.0.0.0` tanpa reverse proxy,
+  autentikasi, dan HTTPS.
+- Hanya `index.html`, `app.js`, `styles.css`, `bench.html`, `vendor/*`, dan
+  `models/*` yang disajikan. Kode sumber, README, `.git`, dan `__pycache__` diblokir.
+- Proxy API dibatasi ke endpoint `health`, `models`, `evaluation`, dan `predict`.
+  Batas berkas 8 MB di antarmuka dan backend; proxy memberi kelonggaran 1 MB
+  untuk overhead multipart, lalu backend tetap menolak isi berkas > 8 MB.
+- Header keamanan: CSP, COOP/COEP/CORP, `X-Content-Type-Options`, `X-Frame-Options`,
+  `Referrer-Policy`, dan `Permissions-Policy`.
 
 ## Catatan
 

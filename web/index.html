@@ -59,6 +59,7 @@
       <p class="nav-label nav-label-inside">Informasi</p>
       <a href="#/panduan" data-nav="panduan"><svg><use href="#i-book"></use></svg><span>Panduan</span></a>
       <a href="#/batasan" data-nav="batasan"><svg><use href="#i-shield"></use></svg><span>Batasan Model</span></a>
+      <a href="#/evaluasi" data-nav="evaluasi"><svg><use href="#i-chart"></use></svg><span>Evaluasi Model</span></a>
     </nav>
 
     <div class="sidebar-foot">
@@ -105,7 +106,7 @@
             <h1>Pantau kesehatan daun,<br class="only-wide"> tiga komoditas.</h1>
             <p class="page-sub">
               Unggah satu foto daun cabai, terong, atau kentang. Model membandingkan pola gejala,
-              menampilkan probabilitas seluruh kelas, dan peta Grad-CAM++ untuk kelas teratas.
+              menampilkan probabilitas seluruh kelas, dan peta XAI (Grad-CAM / Grad-CAM++) untuk kelas teratas.
             </p>
           </div>
           <div class="page-head-side">
@@ -141,7 +142,7 @@
           <article class="card stat">
             <div>
               <p class="stat-label">Pemindaian tersimpan</p>
-              <p class="stat-value"><span id="statScans">0</span><small>sesi ini</small></p>
+              <p class="stat-value"><span id="statScans">0</span><small>di peramban</small></p>
             </div>
             <span class="stat-icon"><svg><use href="#i-history"></use></svg></span>
             <p class="stat-foot">Disimpan di peramban, bukan server</p>
@@ -189,7 +190,7 @@
                 <h3>Deteksi Daun Kentang</h3>
                 <svg class="module-glyph"><use href="#i-potato"></use></svg>
               </div>
-              <p class="module-desc">3 kelas: Early Blight, Late Blight, dan Healthy pada daun kentang (EfficientNetV2-B0 &amp; MobileNetV3-Small).</p>
+              <p class="module-desc">3 kelas: Early Blight, Late Blight, dan Healthy pada daun kentang (EfficientNetV2-B0).</p>
               <ul class="tag-list" data-classes></ul>
               <a class="btn btn-tonal" href="#/deteksi/kentang">
                 <span>Mulai deteksi kentang</span>
@@ -317,7 +318,7 @@
               <div class="scanner-empty" id="scannerEmpty">
                 <span class="scanner-icon"><svg><use href="#i-upload"></use></svg></span>
                 <strong>Tarik &amp; lepas foto daun</strong>
-                <span>atau klik untuk memilih berkas · JPG, PNG, WebP · maks. 5 MB</span>
+                <span>atau klik untuk memilih berkas · JPG, PNG, WebP · maks. 8 MB</span>
                 <span class="btn btn-soft btn-sm">Pilih gambar</span>
               </div>
 
@@ -361,7 +362,7 @@
                 <svg><use href="#i-flask"></use></svg>
                 <div>
                   <h2>Hasil diagnosis</h2>
-                  <p>Semua kelas, keyakinan, dan peta Grad-CAM++</p>
+                  <p>Semua kelas, keyakinan, dan peta XAI</p>
                 </div>
               </div>
               <span class="chip chip-ghost" id="resultChip">belum ada hasil</span>
@@ -378,7 +379,7 @@
                 <span><svg><use href="#i-leaf"></use></svg></span>
               </div>
               <h3>Belum ada daun yang dianalisis</h3>
-              <p>Unggah foto di panel kiri, lalu jalankan analisis. Hasil akan muncul di sini beserta tingkat keyakinan tiap kelas dan peta Grad-CAM++.</p>
+              <p>Unggah foto di panel kiri, lalu jalankan analisis. Hasil akan muncul di sini beserta tingkat keyakinan tiap kelas dan peta XAI.</p>
             </div>
 
             <div class="result" id="result" hidden aria-live="polite">
@@ -405,12 +406,17 @@
               <div class="cam-grid" id="camGrid" hidden>
                 <figure>
                   <img id="camAsli" alt="Citra daun asli">
-                  <figcaption>Citra asli</figcaption>
+                  <figcaption id="camAsliCap">Citra asli</figcaption>
                 </figure>
                 <figure>
-                  <img id="camPanas" alt="Overlay Grad-CAM++ pada citra daun">
-                  <figcaption>Grad-CAM++</figcaption>
+                  <img id="camPanas" alt="Overlay peta XAI pada citra daun">
+                  <figcaption id="camPanasCap">Peta XAI</figcaption>
                 </figure>
+              </div>
+
+              <div class="uncertain" id="uncertain" hidden>
+                <svg><use href="#i-alert"></use></svg>
+                <span id="uncertainText"></span>
               </div>
 
               <ul class="probs" id="probs"></ul>
@@ -470,7 +476,7 @@
             <span class="step-num">03</span>
             <span class="stat-icon"><svg><use href="#i-chart"></use></svg></span>
             <h2>Baca hasil</h2>
-            <p>Seluruh probabilitas kelas ditampilkan sehingga keraguan model terlihat, lengkap dengan peta Grad-CAM++.</p>
+            <p>Seluruh probabilitas kelas ditampilkan sehingga keraguan model terlihat, lengkap dengan peta XAI (Grad-CAM atau Grad-CAM++ sesuai komoditas).</p>
           </li>
         </ol>
 
@@ -534,6 +540,39 @@
             Karena itu antarmuka ini tidak menampilkan klaim “akurasi produksi”. Yang ditampilkan
             adalah hasil satu citra, seluruh probabilitas kelas, dan peringatan saat keyakinan rendah.
           </p>
+        </div>
+      </section>
+
+      <!-- ================= EVALUASI ================= -->
+      <section class="view" data-view="evaluasi" hidden>
+        <div class="page-head">
+          <div>
+            <p class="kicker kicker-green">Evaluasi model</p>
+            <h1>Bukti di balik<br class="only-wide"> angka akurasi.</h1>
+            <p class="page-sub">
+              Confusion matrix, metrik per kelas, kurva pelatihan, dan galeri XAI dari proses
+              pelatihan tiap komoditas. Semua gambar berasal dari aset evaluasi proyek.
+            </p>
+          </div>
+          <div class="page-head-side">
+            <span class="chip chip-soft" id="evalChip"><svg><use href="#i-chart"></use></svg><span>memuat…</span></span>
+          </div>
+        </div>
+
+        <div class="eval-tabs" id="evalTabs" role="tablist" aria-label="Pilih komoditas">
+          <button class="eval-tab is-active" type="button" role="tab" aria-selected="true" data-eval="cabai">Cabai</button>
+          <button class="eval-tab" type="button" role="tab" aria-selected="false" data-eval="kentang">Kentang</button>
+          <button class="eval-tab" type="button" role="tab" aria-selected="false" data-eval="terong">Terong</button>
+        </div>
+
+        <p class="eval-note" id="evalNote">Pilih komoditas untuk melihat aset evaluasinya.</p>
+
+        <div class="eval-grid" id="evalGrid"></div>
+
+        <div class="eval-empty card" id="evalEmpty" hidden>
+          <svg><use href="#i-chart"></use></svg>
+          <h2>Aset evaluasi belum tersedia</h2>
+          <p>Letakkan gambar evaluasi di <code>web/training_assets/</code> dan daftarkan namanya di <code>config/models.json</code>.</p>
         </div>
       </section>
 

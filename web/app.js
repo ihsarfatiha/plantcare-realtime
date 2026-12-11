@@ -4,8 +4,10 @@
    - demo : tidak ada model terpasang, hasil contoh ditandai jelas sebagai demo
 */
 
-const MAKS_BYTE = 5 * 1024 * 1024;
+const MAKS_MB = 8;
+const MAKS_BYTE = MAKS_MB * 1024 * 1024;
 const KUNCI_RIWAYAT = "plantcare.riwayat.v1";
+const MAKS_RIWAYAT = 20;
 
 const KOMODITAS = {
   cabai: {
@@ -41,59 +43,6 @@ const KOMODITAS = {
     ],
     garisKelas:
       "Alternaria Leaf Spot · Cercospora Leaf Spot · Downy mildew · Healthy · Phomopsis Blight · Powdery mildew",
-  },
-};
-
-const MODEL_BAWAAN = {
-  cabai: {
-    tag: "cabai__MobileNetV3-Small",
-    commodity: "cabai",
-    arch: "MobileNetV3-Small",
-    acc: 0.981672394043528,
-    f1_macro: 0.9824877710108835,
-    precision_macro: 0.9865447827180541,
-    recall_macro: 0.9788237857223526,
-    classes: [
-      "Anthracnose",
-      "Bacterial_Spot",
-      "Cercospora_Leaf_Spot",
-      "Curl_Virus",
-      "Healthy_Leaf",
-      "Leaf_Curl_Disease",
-    ],
-    mode: "float32",
-    size_mb: 3.58,
-  },
-  kentang: {
-    tag: "kentang__EfficientNetV2-B0",
-    commodity: "kentang",
-    arch: "EfficientNetV2-B0",
-    acc: 0.9938650306748467,
-    f1_macro: 0.9933860394083384,
-    precision_macro: 0.992567287784679,
-    recall_macro: 0.9942994505494506,
-    classes: ["Early_Blight", "Healthy", "Late_Blight"],
-    mode: "float32",
-    size_mb: 22.36,
-  },
-  terong: {
-    tag: "terong__MobileNetV3-Large",
-    commodity: "terong",
-    arch: "MobileNetV3-Large",
-    acc: 0.8887043189368771,
-    f1_macro: 0.889205188582359,
-    precision_macro: 0.889778108409589,
-    recall_macro: 0.8888562091503267,
-    classes: [
-      "Alternaria Leaf Spot",
-      "Cercospora Leaf Spot",
-      "Downy mildew",
-      "Healthy",
-      "Phomopsis Blight",
-      "Powdery mildew",
-    ],
-    mode: "float32",
-    size_mb: 11.39,
   },
 };
 
@@ -271,6 +220,17 @@ const el = {
   scanAgain: document.getElementById("scanAgain"),
   copySummary: document.getElementById("copySummary"),
 
+  camAsliCap: document.getElementById("camAsliCap"),
+  camPanasCap: document.getElementById("camPanasCap"),
+  uncertain: document.getElementById("uncertain"),
+  uncertainText: document.getElementById("uncertainText"),
+
+  evalChip: document.getElementById("evalChip"),
+  evalTabs: document.getElementById("evalTabs"),
+  evalGrid: document.getElementById("evalGrid"),
+  evalNote: document.getElementById("evalNote"),
+  evalEmpty: document.getElementById("evalEmpty"),
+
   toast: document.getElementById("toast"),
   toastText: document.getElementById("toastText"),
   menuBtn: document.getElementById("menuBtn"),
@@ -289,10 +249,12 @@ const state = {
   width: 0,
   height: 0,
   mode: "demo",
-  models: { ...MODEL_BAWAAN },
+  models: {},
   sibuk: false,
   hasil: null,
   riwayat: muatRiwayat(),
+  evaluasi: null,
+  evalKom: "cabai",
 };
 
 /* --------------------------------------------------------------- utilitas */
@@ -334,7 +296,7 @@ function toast(teks) {
 function muatRiwayat() {
   try {
     const isi = JSON.parse(localStorage.getItem(KUNCI_RIWAYAT) || "[]");
-    return Array.isArray(isi) ? isi.slice(0, 40) : [];
+    return Array.isArray(isi) ? isi.slice(0, MAKS_RIWAYAT) : [];
   } catch {
     return [];
   }
@@ -342,8 +304,23 @@ function muatRiwayat() {
 
 function simpanRiwayat() {
   try {
-    localStorage.setItem(KUNCI_RIWAYAT, JSON.stringify(state.riwayat.slice(0, 40)));
+    localStorage.setItem(KUNCI_RIWAYAT, JSON.stringify(state.riwayat.slice(0, MAKS_RIWAYAT)));
   } catch { /* penyimpanan penuh atau mode privat */ }
+}
+
+function thumbDariPreview() {
+  const img = el.preview;
+  if (!img || img.hidden || !img.naturalWidth) return "";
+  const sisi = 160;
+  const kanvas = document.createElement("canvas");
+  kanvas.width = sisi;
+  kanvas.height = sisi;
+  const ctx = kanvas.getContext("2d");
+  const sw = img.naturalWidth;
+  const sh = img.naturalHeight;
+  const s = Math.min(sw, sh);
+  ctx.drawImage(img, (sw - s) / 2, (sh - s) / 2, s, s, 0, 0, sisi, sisi);
+  return kanvas.toDataURL("image/jpeg", 0.7);
 }
 
 function catatRiwayat(hasil) {
@@ -353,8 +330,15 @@ function catatRiwayat(hasil) {
     label: hasil.label,
     conf: hasil.confidence,
     model: hasil.model,
+    arch: hasil.arch,
+    tag: hasil.tag,
+    metode: hasil.metode,
+    latin: hasil.latin,
+    uncertain: !!hasil.uncertain,
+    demo: hasil.model === "demo" || state.mode !== "live",
+    thumb: thumbDariPreview(),
   });
-  state.riwayat = state.riwayat.slice(0, 40);
+  state.riwayat = state.riwayat.slice(0, MAKS_RIWAYAT);
   simpanRiwayat();
   gambarDashboard();
 }
@@ -368,7 +352,7 @@ function ruteSekarang() {
   if (bagian[0] === "deteksi" && KOMODITAS[bagian[1]]) {
     return { nama: "deteksi", crop: bagian[1] };
   }
-  if (["panduan", "batasan", "dashboard"].includes(bagian[0])) {
+  if (["panduan", "batasan", "evaluasi", "dashboard"].includes(bagian[0])) {
     return { nama: bagian[0], sub: bagian[1] };
   }
   return { nama: "dashboard" };
@@ -396,12 +380,14 @@ function tampilkanRute() {
     dashboard: "Dashboard",
     panduan: "Panduan",
     batasan: "Batasan model",
+    evaluasi: "Evaluasi model",
   };
   document.title = rute.nama === "deteksi"
     ? `Deteksi daun ${KOMODITAS[state.crop].nama} — PlantCare AI`
     : `${judul[rute.nama] || "Dashboard"} — PlantCare AI`;
 
   if (rute.nama === "deteksi") gambarKepalaDeteksi();
+  if (rute.nama === "evaluasi") gambarEvaluasi();
 
   tutupNav();
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -429,45 +415,53 @@ async function periksaServer() {
   }
 }
 
+function labelMetode(metode) {
+  return metode === "gradcam" ? "Grad-CAM" : "Grad-CAM++";
+}
+
 function setMode(mode, models = {}) {
   state.mode = mode;
-  state.models = Object.keys(models).length ? { ...MODEL_BAWAAN, ...models } : { ...MODEL_BAWAAN };
+  state.models = mode === "live" ? (models || {}) : {};
 
-  const aktifModels = state.models;
-  const jumlah = Object.keys(aktifModels).length;
-  const akurasi = Object.values(aktifModels).map((m) => Number(m.acc) || 0).filter(Boolean);
+  const kunci = Object.keys(state.models);
+  const jumlah = kunci.length;
+  const akurasi = Object.values(state.models).map((m) => Number(m.acc) || 0).filter(Boolean);
   const rata = akurasi.length ? akurasi.reduce((a, b) => a + b, 0) / akurasi.length : 0;
 
-  el.modeChip.classList.remove("is-demo", "is-busy");
+  el.modeChip.classList.remove("is-demo", "is-busy", "is-live");
   el.engineDot.classList.remove("is-live", "is-demo");
 
   if (mode === "live") {
     el.modeChip.classList.add("is-live");
     el.modeChipText.textContent = "Engine AI aktif";
-    el.topbarNote.textContent = `${jumlah} model terpasang · MobileNetV3 & EfficientNetV2 B0`;
+    el.topbarNote.textContent = jumlah
+      ? `${jumlah} model terpasang · registry config/models.json`
+      : "Registry terbaca, tetapi belum ada bundel model terpasang";
     el.engineDot.classList.add("is-live");
-    el.engineTitle.textContent = "Engine AI aktif";
-    el.engineText.textContent = `${jumlah} komoditas siap menganalisis`;
-    el.dashModeChip.lastElementChild.textContent = "Model siap";
+    el.engineTitle.textContent = jumlah ? "Engine AI aktif" : "Model belum terpasang";
+    el.engineText.textContent = jumlah
+      ? `${jumlah} komoditas siap dianalisis (${kunci.join(", ")})`
+      : "Letakkan bundel model di web/artifacts sesuai registry";
+    el.dashModeChip.lastElementChild.textContent = jumlah ? "Model siap" : "Tanpa model";
   } else {
     el.modeChip.classList.add("is-demo");
     el.modeChipText.textContent = "Mode pratinjau (tanpa server)";
-    el.topbarNote.textContent = "Mode pratinjau · Jalankan app.py untuk inferensi TFLite";
+    el.topbarNote.textContent = "Mode pratinjau · jalankan app.py untuk inferensi TFLite";
     el.engineDot.classList.add("is-demo");
     el.engineTitle.textContent = "Mode pratinjau";
-    el.engineText.textContent = "Jalankan python app.py untuk inferensi live";
+    el.engineText.textContent = "Jalankan python app.py di folder web untuk inferensi live";
     el.dashModeChip.lastElementChild.textContent = "Data contoh";
   }
 
   const live = mode === "live";
   el.statModel.textContent = String(live ? jumlah : 0);
   el.statModelFoot.textContent = live
-    ? `${Object.keys(aktifModels).map((k) => KOMODITAS[k]?.nama || k).join(", ")}`
+    ? (jumlah ? kunci.map((k) => KOMODITAS[k]?.nama || k).join(", ") : "Tidak ada model di registry")
     : "Server model tidak terjangkau";
   el.statAcc.textContent = live && rata ? `${angka(rata * 100)}%` : "—";
   el.statAccUnit.textContent = "";
   el.statClasses.textContent = String(
-    Object.values(aktifModels).reduce((n, m) => n + (m.classes?.length || 0), 0)
+    Object.values(state.models).reduce((n, m) => n + (m.classes?.length || 0), 0)
   );
 
   gambarDashboard();
@@ -499,8 +493,11 @@ function gambarDashboard() {
       .join("") + (kelas.length > maks ? `<li class="is-more">+${kelas.length - maks}</li>` : "");
 
     if (state.mode === "live" && model && model.acc) {
-      badge.textContent = `akurasi uji ${angka(model.acc * 100)}%`;
+      badge.textContent = `uji ${angka(model.acc * 100)}% · ${labelMetode(model.xai)}`;
       badge.classList.remove("is-demo");
+    } else if (state.mode === "live") {
+      badge.textContent = "belum terpasang";
+      badge.classList.add("is-demo");
     } else {
       badge.textContent = "mode demo";
       badge.classList.add("is-demo");
@@ -527,12 +524,22 @@ function gambarRiwayat() {
       const waktu = new Intl.DateTimeFormat("id-ID", {
         day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
       }).format(new Date(r.t));
+      const tanda = r.demo
+        ? '<span class="history-badge is-demo">demo</span>'
+        : (r.uncertain ? '<span class="history-badge is-warn">ragu</span>' : "");
+      const metode = r.demo
+        ? "tanpa XAI"
+        : (r.metode ? labelMetode(r.metode) : "XAI");
+      const isiThumb = r.thumb
+        ? `<img src="${r.thumb}" alt="Foto pemindaian ${aman(info.nama)}" loading="lazy">`
+        : `<svg><use href="${IKON[r.crop] || "#i-leaf"}"></use></svg>`;
       return `
-        <li>
-          <span class="history-icon"><svg><use href="${IKON[r.crop] || "#i-leaf"}"></use></svg></span>
+        <li class="history-item${r.demo ? " is-demo" : ""}" title="${aman(r.latin || r.label)}">
+          <span class="history-thumb">${isiThumb}</span>
           <div class="history-main">
-            <strong>${aman(r.label)}</strong>
+            <div class="history-title"><strong>${aman(r.label)}</strong>${tanda}</div>
             <span>${aman(info.nama)} · ${waktu} WIB</span>
+            <span class="history-model">${aman(r.arch || r.model || "model")} · ${metode}</span>
           </div>
           <span class="history-conf ${kelas}">${angka(persen)}%</span>
         </li>`;
@@ -566,26 +573,139 @@ function gambarRiwayat() {
   }).join("");
 }
 
+/* ---------------------------------------------------------------- evaluasi */
+
+const KELOMPOK_EVAL = ["Kinerja", "Data", "Pelatihan", "XAI"];
+
+async function muatEvaluasi() {
+  if (state.evaluasi) return state.evaluasi;
+  try {
+    const res = await fetch("api/evaluation", { cache: "no-store" });
+    if (!res.ok) throw new Error("aset tidak tersedia");
+    state.evaluasi = await res.json();
+  } catch {
+    state.evaluasi = {};
+  }
+  return state.evaluasi;
+}
+
+function bukaGambarEval(src, judul) {
+  window.open(src, "_blank", "noopener");
+  if (judul) toast(judul);
+}
+
+function gambarEvaluasi() {
+  if (!el.evalGrid || !el.evalTabs) return;
+  const kom = state.evalKom || "cabai";
+
+  el.evalTabs.querySelectorAll(".eval-tab").forEach((b) => {
+    const aktif = b.dataset.eval === kom;
+    b.classList.toggle("is-active", aktif);
+    b.setAttribute("aria-selected", aktif ? "true" : "false");
+  });
+
+  if (!state.evaluasi) {
+    el.evalNote.textContent = "Memuat aset evaluasi…";
+    el.evalEmpty.hidden = true;
+    el.evalGrid.innerHTML = "";
+    if (el.evalChip) el.evalChip.lastElementChild.textContent = "memuat…";
+    muatEvaluasi().then(() => {
+      if (state.rute === "evaluasi") gambarEvaluasi();
+    });
+    return;
+  }
+
+  const daftar = state.evaluasi[kom] || [];
+  const info = KOMODITAS[kom] || { nama: kom };
+
+  if (el.evalChip) {
+    el.evalChip.lastElementChild.textContent = daftar.length
+      ? `${daftar.length} aset · ${info.nama}`
+      : `belum ada aset · ${info.nama}`;
+  }
+
+  el.evalNote.textContent = daftar.length
+    ? `${daftar.length} aset evaluasi ${info.nama.toLowerCase()}, dikelompokkan menurut jenis bukti. Klik gambar untuk membuka ukuran penuh.`
+    : `Belum ada aset evaluasi untuk ${info.nama.toLowerCase()}.`;
+
+  el.evalEmpty.hidden = daftar.length > 0;
+  el.evalGrid.innerHTML = "";
+  if (!daftar.length) return;
+
+  const grup = new Map(KELOMPOK_EVAL.map((g) => [g, []]));
+  daftar.forEach((a) => {
+    const g = a.group || "Lainnya";
+    if (!grup.has(g)) grup.set(g, []);
+    grup.get(g).push(a);
+  });
+
+  grup.forEach((items, namaGrup) => {
+    if (!items.length) return;
+
+    const judul = document.createElement("h2");
+    judul.className = "eval-group-title";
+    judul.textContent = namaGrup;
+    el.evalGrid.appendChild(judul);
+
+    const baris = document.createElement("div");
+    baris.className = "eval-row";
+
+    items.forEach((a) => {
+      const src = `training_assets/${encodeURIComponent(a.file)}`;
+      const fig = document.createElement("figure");
+      fig.className = "eval-card";
+
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.src = src;
+      img.alt = a.title;
+
+      const cap = document.createElement("figcaption");
+      cap.textContent = a.title;
+
+      fig.append(img, cap);
+      fig.tabIndex = 0;
+      fig.setAttribute("role", "button");
+      fig.setAttribute("aria-label", `Buka ${a.title}`);
+      fig.addEventListener("click", () => bukaGambarEval(src, a.title));
+      fig.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          bukaGambarEval(src, a.title);
+        }
+      });
+
+      baris.appendChild(fig);
+    });
+
+    el.evalGrid.appendChild(baris);
+  });
+}
+
 /* -------------------------------------------------------------- deteksi UI */
 
 function gambarKepalaDeteksi() {
   const info = KOMODITAS[state.crop];
   const model = state.mode === "live" ? state.models[state.crop] : null;
+  const metode = model ? labelMetode(model.xai) : null;
 
   el.cropKicker.textContent = `Modul agronomi ${info.nama.toLowerCase()}`;
   el.cropTitle.textContent = `Deteksi penyakit daun ${info.nama.toLowerCase()}`;
-  el.cropSub.textContent = `${info.latin} — model membandingkan pola gejala daun, menampilkan probabilitas seluruh kelas, dan peta Grad-CAM++ untuk kelas teratas.`;
+  el.cropSub.textContent = `${info.latin} — model membandingkan pola gejala daun, menampilkan probabilitas seluruh kelas, dan peta ${metode || "XAI"} untuk kelas teratas.`;
 
-  el.cropAcc.textContent = model?.acc
-    ? `${angka(model.acc * 100)}%`
-    : "—";
+  el.cropAcc.textContent = model?.acc ? `${angka(model.acc * 100)}%` : "—";
   el.cropModel.textContent = model
     ? `${model.arch || "model"} · ${model.mode || "float32"}`
-    : "demo";
+    : (state.mode === "live" ? "belum terpasang" : "demo");
 
   el.cropClassesLine.textContent = model?.classes?.length
     ? `${model.classes.length} kelas: ${model.classes.join(" · ")}`
     : `Kelas contoh: ${info.garisKelas}`;
+
+  if (model?.note) {
+    el.cropSub.textContent += ` ${model.note}`;
+  }
 
   if (!state.file) el.fileChip.textContent = "belum ada berkas";
 }
@@ -603,7 +723,7 @@ function pasangBerkas(file) {
     return pesan("Berkas harus berupa gambar JPG, PNG, atau WebP.", true);
   }
   if (file.size > MAKS_BYTE) {
-    return pesan("Ukuran gambar melebihi 5 MB. Kecilkan dulu atau ambil foto ulang.", true);
+    return pesan(`Ukuran gambar melebihi ${MAKS_MB} MB. Kecilkan dulu atau ambil foto ulang.`, true);
   }
 
   if (state.url) URL.revokeObjectURL(state.url);
@@ -805,25 +925,44 @@ function tampilkanHasil(hasil) {
   const persen = Math.round(keyakinan * 1000) / 10;
   const panduan = pilihPanduan(hasil.label, keyakinan);
   const info = KOMODITAS[state.crop];
+  const metode = hasil.metode ? labelMetode(hasil.metode) : "demo";
+  const ambang = Number((hasil.threshold || {}).min_confidence) || 0.5;
+  const ragu = !!hasil.uncertain || keyakinan < ambang;
 
-  el.resultChip.textContent = hasil.model === "demo" ? "model contoh" : potong(hasil.model, 26);
+  el.resultChip.textContent = hasil.model === "demo"
+    ? "model contoh"
+    : `${potong(hasil.model, 22)} · ${metode}`;
   el.verdictLabel.textContent = hasil.label;
 
   let state_ = panduan.state;
-  if (keyakinan < 0.6) state_ = "Keyakinan rendah";
+  if (ragu) state_ = "Keyakinan rendah";
   el.verdictState.textContent = state_;
-  el.verdictState.classList.toggle("is-healthy", keyakinan >= 0.6 && panduan === PANDUAN.sehat);
-  el.verdictState.classList.toggle("is-warn", keyakinan < 0.6);
+  el.verdictState.classList.toggle("is-healthy", !ragu && panduan === PANDUAN.sehat);
+  el.verdictState.classList.toggle("is-warn", ragu);
 
   el.verdictLatin.textContent = `${hasil.latin || info.latin} · ${info.nama}`;
-  el.verdictNote.textContent = `Keyakinan ${angka(persen)}% · ${angka(hasil.latency_ms, 0)} ms`
+  el.verdictNote.textContent = `Keyakinan ${angka(persen)}% · ${metode} · ${angka(hasil.latency_ms, 0)} ms`
     + (hasil.tag ? ` · ${hasil.tag}` : "");
+
+  if (el.uncertain) {
+    const alasan = Array.isArray(hasil.uncertain_alasan) ? hasil.uncertain_alasan : [];
+    const kualitas = hasil.kualitas || {};
+    const catatan = Array.isArray(kualitas.catatan) ? kualitas.catatan : [];
+    const pesanRagu = [...alasan, ...catatan];
+    el.uncertain.hidden = !ragu;
+    if (ragu) {
+      el.uncertainText.textContent = pesanRagu.length
+        ? `Model ragu: ${pesanRagu.join("; ")}.`
+        : "Keyakinan rendah. Foto ulang dengan satu daun memenuhi bingkai dan cahaya merata.";
+    }
+  }
 
   el.verdictScore.innerHTML = `<span class="score-line">${angka(persen)}<small>%</small></span>`;
 
   if (hasil.image && hasil.gradcam) {
-    el.camAsli.src = hasil.image;
+    el.camAsli.src = hasil.original || hasil.image;
     el.camPanas.src = hasil.gradcam;
+    if (el.camPanasCap) el.camPanasCap.textContent = metode;
     el.camGrid.hidden = false;
   } else {
     el.camAsli.removeAttribute("src");
@@ -923,6 +1062,17 @@ el.clearHistory.addEventListener("click", () => {
   gambarDashboard();
   toast("Riwayat pemindaian dihapus.");
 });
+
+if (el.evalTabs) {
+  el.evalTabs.addEventListener("click", (e) => {
+    const tombol = e.target.closest(".eval-tab");
+    if (!tombol) return;
+    const kom = tombol.dataset.eval;
+    if (!kom || kom === state.evalKom) return;
+    state.evalKom = kom;
+    gambarEvaluasi();
+  });
+}
 
 /* ------------------------------------------------------------------ mulai */
 

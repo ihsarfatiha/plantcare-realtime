@@ -1,6 +1,6 @@
 /* PlantCare AI — realtime on-device.
    Pratinjau kamera memakai TFLite WASM di perangkat.
-   Analisis detail (Grad-CAM++) dikirim satu frame ke server Flask. */
+   Analisis detail (Grad-CAM / Grad-CAM++) dikirim satu frame ke server Flask. */
 
 const CROPS = {
   cabai: {
@@ -8,24 +8,49 @@ const CROPS = {
     model: "cabai__MobileNetV3-Small",
     arch: "MobileNetV3-Small",
     acc: "98,17%",
-    note: "Model aktif cabai. Pratinjau dan analisis detail memakai arsitektur yang sama.",
+    xai: "gradcam++",
+    note: "Model aktif cabai. Pratinjau dan analisis detail memakai bobot yang sama; laporan cabai membandingkan Grad-CAM dan Grad-CAM++.",
   },
   kentang: {
     nama: "Kentang",
-    model: "kentang__MobileNetV3-Small",
-    arch: "MobileNetV3-Small",
-    acc: "97,57%",
-    note: "Pratinjau memakai MobileNetV3-Small agar tetap 10–30 fps. Analisis detail memakai EfficientNetV2-B0 (98,85%).",
-    detailNote: "Pratinjau kamera memakai MobileNetV3-Small (97,57%), sedangkan analisis detail memakai EfficientNetV2-B0 (98,85%). Label keduanya dapat berbeda.",
+    model: "kentang__EfficientNetV2-B0",
+    arch: "EfficientNetV2-B0",
+    acc: "98,85%",
+    xai: "gradcam",
+    note: "Model aktif kentang. Pratinjau dan detail memakai EfficientNetV2-B0 yang sama agar label konsisten; di WASM model ini lebih berat (±6–10 fps pada CPU 2 thread).",
   },
   terong: {
     nama: "Terong",
     model: "terong__MobileNetV3-Large",
     arch: "MobileNetV3-Large",
     acc: "87,34%",
-    note: "Model aktif terong, dipilih dari rata-rata 5-fold (87,34% ± 1,53%).",
+    xai: "gradcam++",
+    note: "Model aktif terong, dipilih dari rata-rata 5-fold (87,34% ± 1,53%). Laporan terong memakai Grad-CAM++.",
   },
 };
+
+const XAI_LABEL = { gradcam: "Grad-CAM", "gradcam++": "Grad-CAM++" };
+
+/* Ambang kalibrasi & kualitas frame. Nilai ini konservatif: antarmuka lebih
+   memilih "belum yakin" daripada menampilkan label berisiko. */
+const AMBANG = {
+  keyakinan: 0.55,
+  margin: 0.12,
+  entropi: 0.72,
+  daun: 0.12,
+  blur: 30,
+  lumaMin: 32,
+  overMaks: 0.45,
+};
+
+/* Kalibrasi suhu: p' = softmax(log(p) / T). T > 1 melembutkan probabilitas
+   model yang terlalu percaya diri. Nilai T di sini adalah pilihan konservatif,
+   bukan hasil fitting pada set validasi. */
+const SUHU_KALIBRASI = 1.35;
+
+/* Thread WASM: 2 thread cukup untuk menaikkan fps tanpa membuat browser
+   macet pada build TFLite tertentu. Turunkan ke 1 bila perangkat bermasalah. */
+const NUM_THREADS = Math.max(1, Math.min(2, Number(navigator.hardwareConcurrency) || 2));
 
 const LABEL_ID = {
   "Alternaria Leaf Spot": "Bercak Daun Alternaria",
@@ -80,14 +105,22 @@ const el = {
   perfModel: document.getElementById("perfModel"),
   perfLatency: document.getElementById("perfLatency"),
   perfFps: document.getElementById("perfFps"),
+  perfThreads: document.getElementById("perfThreads"),
   modelStatus: document.getElementById("modelStatus"),
   wasmStatus: document.getElementById("wasmStatus"),
   topFps: document.getElementById("topFps"),
   backendTag: document.getElementById("backendTag"),
 
+  qualityRows: document.getElementById("qualityRows"),
+  qualityTag: document.getElementById("qualityTag"),
+  historyList: document.getElementById("historyList"),
+  historyTag: document.getElementById("historyTag"),
+  clearSession: document.getElementById("clearSession"),
+
   detailDialog: document.getElementById("detailDialog"),
   detailTitle: document.getElementById("detailTitle"),
   detailCam: document.getElementById("detailCam"),
+  detailCamCap: document.getElementById("detailCamCap"),
   detailOriginal: document.getElementById("detailOriginal"),
   detailLabel: document.getElementById("detailLabel"),
   detailLatin: document.getElementById("detailLatin"),
@@ -109,6 +142,7 @@ const state = {
   stream: null,
   darkFrames: 0,
   isDark: false,
+  qualityKey: "",
   photoUrl: null,
   model: null,
   modelCrop: null,
@@ -126,6 +160,10 @@ const state = {
   runToken: 0,
   detailBusy: false,
   toastTimer: 0,
+  quality: null,
+  badFrames: 0,
+  lastRecord: { top: -1, at: 0 },
+  riwayat: [],
 };
 
 const modelCache = new Map();
@@ -193,7 +231,7 @@ async function loadModel(crop) {
 
   const model = await tflite.loadTFLiteModel(
     `models/${conf.model}/model.tflite`,
-    { numThreads: 1 }
+    { numThreads: NUM_THREADS }
   );
 
   const entry = { model, labels };
@@ -223,9 +261,10 @@ async function ensureModel() {
     buildProbRows();
     el.classCount.textContent = `${state.labels.length} kelas`;
     el.perfModel.textContent = `${CROPS[crop].arch} · ${CROPS[crop].acc}`;
+    if (el.perfThreads) el.perfThreads.textContent = `${NUM_THREADS} thread`;
     setStatus(el.modelStatus, `Model: ${CROPS[crop].arch}`, "is-live");
     setStatus(el.wasmStatus, "WASM siap", "is-live");
-    el.backendTag.textContent = "WASM · CPU";
+    el.backendTag.textContent = `WASM · CPU ${NUM_THREADS}T`;
     return true;
   } catch (err) {
     if (token !== state.modelToken) return false;
@@ -271,6 +310,14 @@ function updatePerfCard() {
   el.cropTag.textContent = conf.nama;
   el.cropNote.textContent = conf.note;
   el.perfModel.textContent = `${conf.arch} · ${conf.acc}`;
+  if (el.perfThreads) el.perfThreads.textContent = `${NUM_THREADS} thread`;
+  if (el.detailBtn) el.detailBtn.textContent = `Analisis detail · ${XAI_LABEL[conf.xai]}`;
+  const catatan = document.getElementById("controlsNote");
+  if (catatan) {
+    catatan.innerHTML = `Pratinjau berjalan di perangkat (±6–30 fps tergantung model dan jumlah thread). `
+      + `Tombol <strong>Analisis detail</strong> mengirim satu frame ke server untuk menghitung `
+      + `${XAI_LABEL[conf.xai]} pada ${conf.arch}.`;
+  }
 }
 
 function resetReadout(pesan = "Menunggu kamera", meta = "Mulai kamera untuk membaca daun.") {
@@ -313,40 +360,164 @@ function drawSquare(source, canvas, size) {
   return ctx;
 }
 
-function hitungLuminance(ctx, size) {
+function hitungKualitas(ctx, size) {
+  let data;
   try {
-    const data = ctx.getImageData(0, 0, size, size).data;
-    let total = 0;
-    let n = 0;
-    for (let i = 0; i < data.length; i += 64) {
-      total += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
-      n += 1;
-    }
-    return n ? total / n : 255;
+    data = ctx.getImageData(0, 0, size, size).data;
   } catch {
-    return 255;
+    return null;
+  }
+
+  const step = 2;
+  const w = Math.floor(size / step);
+  if (w < 3) return null;
+
+  const abu = new Float32Array(w * w);
+  let n = 0;
+  let luma = 0;
+  let daun = 0;
+  let over = 0;
+  let under = 0;
+
+  for (let y = 0; y < w; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = ((y * step) * size + x * step) * 4;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      abu[y * w + x] = l;
+      luma += l;
+      n += 1;
+      if (l >= 245) over += 1;
+      if (l <= 20) under += 1;
+
+      const maks = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const sat = maks ? (maks - min) / maks : 0;
+      if (maks > 32 && sat > 0.18) daun += 1;
+    }
+  }
+
+  luma /= n || 1;
+
+  // Varians Laplacian pada grid sampel: angka kecil berarti tepi lemah/buram.
+  const lap = new Float32Array(Math.max(0, (w - 2) * (w - 2)));
+  let mean = 0;
+  let count = 0;
+  for (let y = 1; y < w - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      const v = abu[idx - 1] + abu[idx + 1] + abu[idx - w] + abu[idx + w] - 4 * abu[idx];
+      lap[count++] = v;
+      mean += v;
+    }
+  }
+  mean /= count || 1;
+
+  let ragam = 0;
+  for (let i = 0; i < count; i++) {
+    const d = lap[i] - mean;
+    ragam += d * d;
+  }
+  ragam /= count || 1;
+
+  return {
+    leaf: daun / (n || 1),
+    blur: ragam,
+    luma,
+    over: over / (n || 1),
+    under: under / (n || 1),
+  };
+}
+
+function masalahKualitas(q) {
+  const m = [];
+  if (!q) return m;
+  if (q.luma < AMBANG.lumaMin) m.push("frame terlalu gelap");
+  else if (q.over > AMBANG.overMaks) m.push("terlalu banyak area terang");
+  if (q.blur < AMBANG.blur) m.push("gambar buram");
+  if (q.leaf < AMBANG.daun) m.push("area daun terlalu sedikit");
+  return m;
+}
+
+function renderKualitas(q) {
+  if (!el.qualityRows || !q) return;
+
+  const baris = [
+    {
+      label: "Area daun",
+      ok: q.leaf >= AMBANG.daun,
+      nilai: `${Math.round(q.leaf * 100)}%`,
+      hint: q.leaf >= AMBANG.daun ? "daun memenuhi bingkai" : "isi bingkai dengan satu daun",
+    },
+    {
+      label: "Ketajaman",
+      ok: q.blur >= AMBANG.blur,
+      nilai: Math.round(q.blur).toLocaleString("id-ID"),
+      hint: q.blur >= AMBANG.blur ? "tepi daun terlihat" : "tahan kamera, hindari gerak",
+    },
+    {
+      label: "Cahaya",
+      ok: q.luma >= AMBANG.lumaMin && q.over <= AMBANG.overMaks,
+      nilai: Math.round(q.luma).toLocaleString("id-ID"),
+      hint: q.luma < AMBANG.lumaMin
+        ? "tambah pencahayaan"
+        : (q.over > AMBANG.overMaks ? "kurangi pantulan/overexposure" : "cahaya merata"),
+    },
+  ];
+
+  const key = baris.map((b) => `${b.ok ? 1 : 0}${b.nilai}`).join("|");
+  if (key === state.qualityKey) return;
+  state.qualityKey = key;
+
+  el.qualityRows.innerHTML = baris.map((b) => `
+    <div class="quality-row ${b.ok ? "is-ok" : "is-warn"}">
+      <span class="quality-dot" aria-hidden="true"></span>
+      <span class="quality-name">${b.label}</span>
+      <span class="quality-value">${b.nilai}</span>
+      <span class="quality-hint">${b.hint}</span>
+    </div>
+  `).join("");
+
+  if (el.qualityTag) {
+    const gagal = baris.filter((b) => !b.ok).length;
+    el.qualityTag.textContent = gagal ? `${gagal} catatan` : "siap";
+    el.qualityTag.classList.toggle("is-warn", gagal > 0);
   }
 }
 
-function resetDarkness() {
-  state.darkFrames = 0;
+function resetKualitas() {
+  state.badFrames = 0;
   state.isDark = false;
+  state.quality = null;
+  state.qualityKey = "";
   el.stageWarning.hidden = true;
+  if (el.qualityTag) {
+    el.qualityTag.textContent = "—";
+    el.qualityTag.classList.remove("is-warn");
+  }
+  if (el.qualityRows) {
+    el.qualityRows.innerHTML = `
+      <div class="quality-row"><span class="quality-dot"></span><span class="quality-name">Menunggu frame</span></div>`;
+  }
 }
 
-function updateDarkness(lum) {
-  if (lum < 14) state.darkFrames += 1;
-  else state.darkFrames = 0;
+function updateKualitas(q) {
+  if (!q) return;
+  state.quality = q;
+  state.isDark = q.luma < AMBANG.lumaMin;
+  renderKualitas(q);
 
-  const gelap = state.darkFrames >= 5;
-  if (gelap === state.isDark) return;
+  const masalah = masalahKualitas(q);
+  if (masalah.length) state.badFrames += 1;
+  else state.badFrames = 0;
 
-  state.isDark = gelap;
-  el.stageWarning.hidden = !gelap;
-  if (gelap) {
-    el.stageWarningText.textContent = state.source === "camera"
-      ? "Kamera tampak gelap. Periksa penutup kamera atau pilih kamera lain."
-      : "Gambar terlalu gelap untuk dibaca. Gunakan foto yang lebih terang.";
+  const tampil = state.badFrames >= 3;
+  el.stageWarning.hidden = !tampil;
+  if (tampil) {
+    el.stageWarningText.textContent = `Kualitas frame: ${masalah.join(", ")}. `
+      + "Dekatkan satu daun, cahaya merata, dan tahan kamera.";
   }
 }
 
@@ -378,11 +549,96 @@ function averageProbs(buffers) {
   return out;
 }
 
+/* Kalibrasi suhu pada probabilitas: softmax(log(p)/T). */
+function kalibrasi(probs, suhu = SUHU_KALIBRASI) {
+  if (!suhu || suhu <= 0) return probs;
+  const logit = probs.map((p) => Math.log(Math.max(p, 1e-9)) / suhu);
+  const maks = Math.max(...logit);
+  const eks = logit.map((v) => Math.exp(v - maks));
+  const total = eks.reduce((a, b) => a + b, 0) || 1;
+  return eks.map((v) => v / total);
+}
+
+function entropiNormal(probs) {
+  const n = probs.length;
+  if (n < 2) return 0;
+  let h = 0;
+  for (const p of probs) {
+    if (p > 0) h -= p * Math.log(p);
+  }
+  return h / Math.log(n);
+}
+
+function renderRiwayatSesi() {
+  if (!el.historyList) return;
+
+  if (el.historyTag) {
+    el.historyTag.textContent = state.riwayat.length
+      ? `${state.riwayat.length} hasil`
+      : "kosong";
+  }
+  if (el.clearSession) el.clearSession.hidden = state.riwayat.length === 0;
+
+  if (!state.riwayat.length) {
+    el.historyList.innerHTML = `
+      <li class="history-empty">
+        Hasil yang terkunci muncul di sini. Maksimal 8 hasil, hanya selama sesi ini.
+      </li>`;
+    return;
+  }
+
+  el.historyList.innerHTML = state.riwayat.map((r) => {
+    const waktu = new Intl.DateTimeFormat("id-ID", {
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+    }).format(new Date(r.t));
+    return `
+      <li class="session-item">
+        ${r.thumb ? `<span class="session-thumb"><img src="${r.thumb}" alt=""></span>` : ""}
+        <div class="session-main">
+          <strong>${aman(r.label)}</strong>
+          <span>${aman(CROPS[r.crop].nama)} · ${waktu} · ${aman(r.arch)}</span>
+        </div>
+        <span class="session-conf">${pct(r.conf)}</span>
+      </li>`;
+  }).join("");
+}
+
+function catatRiwayatSesi(topIdx, keyakinan) {
+  const now = Date.now();
+  const raw = state.labels[topIdx];
+  const depan = state.riwayat[0];
+
+  // Hindari duplikat berturut-turut untuk label yang sama dalam 8 detik.
+  if (depan && depan.raw === raw && depan.crop === state.crop && now - state.lastRecord.at < 8000) {
+    return;
+  }
+  state.lastRecord = { top: topIdx, at: now };
+
+  let thumb = "";
+  try {
+    thumb = el.workCanvas.toDataURL("image/jpeg", 0.6);
+  } catch { /* canvas tidak terbaca */ }
+
+  state.riwayat.unshift({
+    t: now,
+    crop: state.crop,
+    label: labelId(raw),
+    raw,
+    conf: keyakinan,
+    arch: CROPS[state.crop].arch,
+    xai: CROPS[state.crop].xai,
+    source: state.source,
+    thumb,
+  });
+  state.riwayat = state.riwayat.slice(0, 8);
+  renderRiwayatSesi();
+}
+
 async function predictFrom(source) {
   if (!state.model || state.modelCrop !== state.crop) return null;
   const ctx = drawSquare(source, el.workCanvas, 224);
   if (!ctx) return null;
-  updateDarkness(hitungLuminance(ctx, 224));
+  updateKualitas(hitungKualitas(ctx, 224));
 
   const token = state.runToken;
   const mulai = performance.now();
@@ -414,7 +670,7 @@ function updateReadout(probs, dt) {
   state.buffer.push(probs);
   if (state.buffer.length > 6) state.buffer.shift();
 
-  const rata = averageProbs(state.buffer);
+  const rata = kalibrasi(averageProbs(state.buffer));
   const topIdx = argmax(rata);
 
   if (topIdx === state.lastTop) state.stable += 1;
@@ -423,27 +679,44 @@ function updateReadout(probs, dt) {
   renderProbRows(rata, topIdx);
 
   const keyakinan = rata[topIdx];
+  const kedua = rata.length > 1
+    ? rata.slice().sort((a, b) => b - a)[1]
+    : 0;
+  const margin = keyakinan - kedua;
+  const entropi = entropiNormal(rata);
+  const q = state.quality || {};
 
-  if (state.isDark) {
-    el.liveConf.textContent = "—";
-    el.liveConfBar.style.width = "0%";
-    el.liveLabel.textContent = "Gambar gelap";
-    el.liveMeta.textContent = state.source === "camera"
-      ? "Periksa penutup kamera atau pilih kamera lain."
-      : "Gunakan gambar yang lebih terang.";
-    el.stableText.textContent = "Tidak terbaca";
-  } else {
-    el.liveConf.textContent = pct(keyakinan);
-    el.liveConfBar.style.width = `${(keyakinan * 100).toFixed(1)}%`;
+  const alasan = [];
+  if (Number.isFinite(q.luma) && q.luma < AMBANG.lumaMin) alasan.push("frame gelap");
+  else if (Number.isFinite(q.over) && q.over > AMBANG.overMaks) alasan.push("terlalu banyak area terang");
+  if (Number.isFinite(q.blur) && q.blur < AMBANG.blur) alasan.push("gambar buram");
+  if (Number.isFinite(q.leaf) && q.leaf < AMBANG.daun) alasan.push("area daun sedikit");
+  if (keyakinan < AMBANG.keyakinan) alasan.push(`keyakinan < ${Math.round(AMBANG.keyakinan * 100)}%`);
+  if (margin < AMBANG.margin) alasan.push("dua kelas teratas berdekatan");
+  if (entropi > AMBANG.entropi) alasan.push("probabilitas menyebar");
 
-    const siap = state.source === "image" || state.stable >= 3;
-    el.liveLabel.textContent = siap ? labelId(state.labels[topIdx]) : "Menstabilkan…";
-    el.liveMeta.textContent = siap
-      ? `Kelas model: ${state.labels[topIdx]} · rata-rata ${state.buffer.length} frame`
-      : `Membaca frame ${Math.min(state.stable, 3)}/3`;
+  const siap = (state.source === "image" || state.stable >= 3) && alasan.length === 0;
+
+  el.liveConf.textContent = pct(keyakinan);
+  el.liveConfBar.style.width = `${(keyakinan * 100).toFixed(1)}%`;
+  el.liveConf.classList.toggle("is-warn", alasan.length > 0);
+  el.liveConfBar.classList.toggle("is-warn", alasan.length > 0);
+
+  if (alasan.length) {
+    el.liveLabel.textContent = "Belum yakin";
+    el.liveMeta.textContent = `Perlu perbaikan: ${alasan.slice(0, 3).join(", ")}.`;
+    el.stableText.textContent = "Tidak dikunci";
+  } else if (!siap) {
+    el.liveLabel.textContent = "Menstabilkan…";
+    el.liveMeta.textContent = `Membaca frame ${Math.min(state.stable, 3)}/3`;
     el.stableText.textContent = state.source === "image"
       ? "Satu frame"
-      : (state.stable >= 3 ? "Terkunci" : `Stabil ${state.stable}/3`);
+      : `Stabil ${state.stable}/3`;
+  } else {
+    el.liveLabel.textContent = labelId(state.labels[topIdx]);
+    el.liveMeta.textContent = `Kelas model: ${state.labels[topIdx]} · kalibrasi T=${angka(SUHU_KALIBRASI, 2)} · rata-rata ${state.buffer.length} frame`;
+    el.stableText.textContent = state.source === "image" ? "Satu frame" : "Terkunci";
+    catatRiwayatSesi(topIdx, keyakinan);
   }
 
   state.latencies.push(dt);
@@ -577,7 +850,7 @@ async function gantiKamera(deviceId, senyap = false) {
   state.stream = stream;
   state.cameraDeviceId = deviceId;
   state.runToken += 1;
-  resetDarkness();
+  resetKualitas();
 
   el.video.srcObject = stream;
   await el.video.play();
@@ -649,7 +922,7 @@ async function startCamera() {
     el.photo.hidden = true;
     el.photo.removeAttribute("src");
     el.video.hidden = false;
-    resetDarkness();
+    resetKualitas();
     el.video.srcObject = stream;
     await el.video.play();
 
@@ -696,7 +969,7 @@ async function startCamera() {
 function stopCamera(keepsSource = false) {
   state.cameraOn = false;
   state.runToken += 1;
-  resetDarkness();
+  resetKualitas();
   el.cameraPick.hidden = true;
   el.perfCamera.textContent = "—";
   el.perfCamera.title = "";
@@ -740,13 +1013,23 @@ async function loadPhoto(file) {
   if (state.photoUrl) URL.revokeObjectURL(state.photoUrl);
   state.photoUrl = URL.createObjectURL(file);
 
+  // Tunggu event load/error, bukan decode(): decode() bisa menggantung
+  // pada sebagian build peramban dan membuat unggahan tidak pernah selesai.
+  el.photo.removeAttribute("src");
+  const siap = new Promise((resolve, reject) => {
+    const bersih = () => {
+      el.photo.removeEventListener("load", onLoad);
+      el.photo.removeEventListener("error", onError);
+    };
+    const onLoad = () => { bersih(); resolve(); };
+    const onError = () => { bersih(); reject(new Error("gambar tidak valid")); };
+    el.photo.addEventListener("load", onLoad);
+    el.photo.addEventListener("error", onError);
+  });
+
   try {
     el.photo.src = state.photoUrl;
-    if (el.photo.decode) await el.photo.decode();
-    else await new Promise((res, rej) => {
-      el.photo.onload = res;
-      el.photo.onerror = rej;
-    });
+    await siap;
   } catch {
     toast("Gambar tidak dapat dibaca.", true);
     if (state.photoUrl) {
@@ -816,9 +1099,11 @@ function dataUri(gambar) {
 
 function showDetail(data, crop = state.crop) {
   const conf = CROPS[crop];
+  const metode = XAI_LABEL[data.metode] || XAI_LABEL[conf.xai] || "Grad-CAM";
   el.detailTitle.textContent = `Daun ${conf.nama}`;
   el.detailCam.src = dataUri(data.gradcam);
-  el.detailOriginal.src = dataUri(data.image);
+  el.detailOriginal.src = dataUri(data.original || data.image);
+  if (el.detailCamCap) el.detailCamCap.textContent = metode;
   el.detailLabel.textContent = data.label || data.kelas || "—";
   el.detailLatin.textContent = data.latin || "";
   el.detailConf.textContent = pct(data.confidence || 0);
@@ -833,12 +1118,24 @@ function showDetail(data, crop = state.crop) {
     data.model || data.arch || "",
     `inferensi ${angka(data.latency_ms, 1)} ms`,
     data.size_mb ? `${angka(data.size_mb, 2)} MB` : "",
+    data.tag || "",
   ].filter(Boolean).join(" · ");
 
-  const catatan = conf.detailNote;
-  el.detailNote.hidden = !catatan;
-  el.detailNote.textContent = catatan || "";
+  const catatan = [];
+  if (data.uncertain && Array.isArray(data.uncertain_alasan) && data.uncertain_alasan.length) {
+    catatan.push(`Model ragu: ${data.uncertain_alasan.join("; ")}.`);
+  }
+  if (data.kualitas && Array.isArray(data.kualitas.catatan) && data.kualitas.catatan.length) {
+    catatan.push(data.kualitas.catatan.join(" "));
+  }
+  if (!catatan.length && data.kualitas) {
+    catatan.push(`Kualitas frame: ketajaman ${angka(data.kualitas.blur, 0)}, `
+      + `luminance ${angka(data.kualitas.luminance, 0)}, area daun ${pct(data.kualitas.leaf_ratio)}.`);
+  }
+  el.detailNote.hidden = catatan.length === 0;
+  el.detailNote.textContent = catatan.join(" ");
 
+  if (el.detailDialog.open) return;
   if (typeof el.detailDialog.showModal === "function") {
     el.detailDialog.showModal();
   } else {
@@ -876,7 +1173,7 @@ async function analyzeDetail() {
   } catch (err) {
     console.error(err);
     toast(
-      `${err.message || err} Pastikan server analisis berjalan (python app.py di folder web/web).`,
+      `${err.message || err} Pastikan server analisis berjalan (python app.py di folder web).`,
       true
     );
   } finally {
@@ -943,6 +1240,15 @@ el.fileInput.addEventListener("change", (e) => {
 
 el.detailBtn.addEventListener("click", analyzeDetail);
 
+if (el.clearSession) {
+  el.clearSession.addEventListener("click", () => {
+    state.riwayat = [];
+    state.lastRecord = { top: -1, at: 0 };
+    renderRiwayatSesi();
+    toast("Riwayat sesi dikosongkan.");
+  });
+}
+
 el.cameraSelect.addEventListener("change", async (e) => {
   const id = e.target.value;
   try {
@@ -969,6 +1275,8 @@ window.addEventListener("pagehide", () => {
   updatePerfCard();
   el.cropNote.textContent = CROPS[state.crop].note;
   resetReadout();
+  resetKualitas();
+  renderRiwayatSesi();
 
   try {
     tflite.setWasmPath("vendor/");
