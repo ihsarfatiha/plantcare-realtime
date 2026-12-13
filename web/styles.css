@@ -171,21 +171,6 @@ code {
 }
 .nav a[aria-current="page"] svg { color: #8bd79b; }
 
-.nav a.nav-realtime { color: var(--ink); }
-.nav a.nav-realtime svg { color: var(--primary-container); }
-.nav-badge {
-  margin-left: auto;
-  font-style: normal;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: #e3f5e7;
-  color: #0b6b33;
-}
-
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 
 .engine-card {
