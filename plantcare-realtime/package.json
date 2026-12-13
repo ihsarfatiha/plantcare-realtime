@@ -1,0 +1,20 @@
+{
+  "name": "plantcare-realtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PlantCare AI realtime on-device leaf disease classification (TFLite WASM) with Grad-CAM++ detail analysis.",
+  "scripts": {
+    "start": "python serve.py"
+  },
+  "keywords": [
+    "plantcare",
+    "tflite",
+    "tensorflow-js",
+    "realtime"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-tflite": "^0.0.1-alpha.10"
+  }
+}

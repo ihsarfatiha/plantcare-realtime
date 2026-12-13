@@ -1,0 +1,27 @@
+{
+  "commodity": "kentang",
+  "arch": "MobileNetV3-Small",
+  "img_size": 224,
+  "classes": [
+    "Early_Blight",
+    "Healthy",
+    "Late_Blight"
+  ],
+  "metrics": {
+    "acc": 0.9756880222618779,
+    "f1_macro": 0.975126273923339,
+    "precision_macro": 0.9740669412799732,
+    "recall_macro": 0.9768114029946542,
+    "cv_5fold": {
+      "acc_mean": 0.9756880222618779,
+      "f1_mean": 0.975126273923339,
+      "precision_mean": 0.9740669412799732,
+      "recall_mean": 0.9768114029946542
+    }
+  },
+  "quantization": {
+    "mode": "float32"
+  },
+  "input": "RGB, ukuran img_size x img_size, piksel 0-255 (normalisasi sudah di dalam model)",
+  "output": "probabilitas softmax sesuai urutan labels.json"
+}
