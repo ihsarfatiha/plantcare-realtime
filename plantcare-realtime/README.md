@@ -10,7 +10,20 @@ cabai membandingkan Grad-CAM dan Grad-CAM++).
 
 ## Menjalankan
 
-Butuh dua proses.
+Cara termudah: jalankan server web utama (folder `web`), lalu pilih
+**Deteksi Realtime** di navigasi utama. Server yang sama menyajikan halaman
+realtime di `http://127.0.0.1:8000/realtime/`.
+
+```powershell
+cd "D:\Semester_7\Capstone Project\website\plantcare-realtime\web"
+python app.py
+```
+
+Server berjalan di `http://127.0.0.1:8000`. Halaman realtime memakai
+`/realtime/` dan API detail memakai `/realtime/api/predict`, jadi tidak perlu
+proses server kedua.
+
+Alternatif: menjalankan server realtime terpisah (folder ini) dengan dua proses.
 
 1. Server model dan XAI (folder `web`):
 

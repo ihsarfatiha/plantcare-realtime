@@ -35,6 +35,14 @@ from PIL import Image, ImageOps
 BASE = Path(__file__).resolve().parent
 ARTEFAK = (BASE / "artifacts").resolve()
 KONFIG = (BASE.parent / "config" / "models.json").resolve()
+# Aplikasi pratinjau realtime (TFLite WASM) disajikan dari server yang sama
+# pada /realtime/ agar masuk ke navigasi utama tanpa proses server kedua.
+REALTIME = (BASE.parent / "plantcare-realtime").resolve()
+REALTIME_FILES = {"index.html", "app.js", "styles.css", "bench.html"}
+REALTIME_DIRS = {
+    "vendor": {".js", ".wasm", ".json", ".txt"},
+    "models": {".tflite", ".json"},
+}
 
 # --------------------------------------------------------------------------
 # label & nama ilmiah
@@ -579,6 +587,31 @@ def _header_aman(resp):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["Referrer-Policy"] = "no-referrer"
     resp.headers["X-Frame-Options"] = "DENY"
+
+    if request.path.startswith("/realtime"):
+        # Halaman realtime memakai TFLite WASM multi-thread (SharedArrayBuffer),
+        # jadi dokumennya harus cross-origin isolated seperti di serve.py.
+        resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+        resp.headers["Cross-Origin-Embedder-Policy"] = "require-corp"
+        resp.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+        resp.headers["Permissions-Policy"] = "camera=(self), microphone=()"
+        resp.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob:; "
+            "media-src 'self' blob:; "
+            "connect-src 'self'; "
+            "worker-src 'self' blob:; "
+            "font-src 'self' data:; "
+            "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        )
+        if request.path.startswith(("/realtime/vendor/", "/realtime/models/")):
+            resp.headers["Cache-Control"] = "public, max-age=3600"
+        else:
+            resp.headers["Cache-Control"] = "no-store"
+        return resp
+
     resp.headers.setdefault("Cache-Control", "no-store")
     return resp
 
@@ -796,6 +829,47 @@ def berkas_statika(nama: str):
         resp.headers["Cache-Control"] = "public, max-age=86400"
         return resp
     return jsonify({"error": "tidak ditemukan"}), 404
+
+
+# --------------------------------------------------------------------------
+# aplikasi realtime (dilayani di /realtime/ agar satu server)
+# --------------------------------------------------------------------------
+
+def _realtime_diizinkan(nama: str) -> bool:
+    """True hanya untuk berkas antarmuka realtime yang dikenal."""
+    nama = nama.replace("\\", "/").lstrip("/")
+    if not nama or ".." in nama.split("/"):
+        return False
+
+    bagian = [p for p in nama.split("/") if p]
+    if not bagian or any(p.startswith(".") for p in bagian):
+        return False
+
+    if len(bagian) == 1:
+        return bagian[0] in REALTIME_FILES
+
+    folder = bagian[0]
+    if folder not in REALTIME_DIRS or len(bagian) < 2:
+        return False
+    return Path(bagian[-1]).suffix.lower() in REALTIME_DIRS[folder]
+
+
+@app.get("/realtime/")
+def realtime_beranda():
+    return send_from_directory(REALTIME, "index.html")
+
+
+@app.get("/realtime/<path:nama>")
+def realtime_berkas(nama: str):
+    if not _realtime_diizinkan(nama):
+        return jsonify({"error": "tidak ditemukan"}), 404
+    return send_from_directory(REALTIME, nama)
+
+
+@app.post("/realtime/api/predict")
+def realtime_predict():
+    """Alias API untuk halaman realtime yang memakai path relatif `api/predict`."""
+    return predict()
 
 
 if __name__ == "__main__":
