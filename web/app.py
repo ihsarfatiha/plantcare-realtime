@@ -244,6 +244,14 @@ def kualitas_citra(rgb: np.ndarray) -> dict:
     }
 
 
+def _sisi_masukan(meta: dict) -> int:
+    """Ukuran sisi masukan; menerima angka atau pasangan [tinggi, lebar]."""
+    nilai = meta.get("img_size", 224) or 224
+    if isinstance(nilai, (list, tuple)):
+        nilai = nilai[0] if nilai else 224
+    return int(nilai)
+
+
 class Bundle:
     """Satu berkas model TFLite beserta label, metadata, dan ekstraktor XAI."""
 
@@ -255,6 +263,7 @@ class Bundle:
         self.ukuran_mb = round((folder / "model.tflite").stat().st_size / 1048576, 2)
         self.komoditas = self.meta.get("commodity") or self.tag.split("__")[0]
         self.xai = xai if xai in ("gradcam", "gradcam++") else "gradcam++"
+        self.sisi = _sisi_masukan(self.meta)
 
         model = _interpreter_siap(folder / "model.tflite")
         self.interp = model
@@ -319,14 +328,27 @@ class Bundle:
             detail = {}
 
         skala, nol = detail.get("quantization", (0.0, 0))
+        if isinstance(skala, np.ndarray):
+            skala = float(skala.reshape(-1)[0]) if skala.size else 0.0
+        if isinstance(skala, (list, tuple)):
+            skala = float(skala[0]) if skala else 0.0
+        if isinstance(nol, np.ndarray):
+            nol = int(nol.reshape(-1)[0]) if nol.size else 0
+        if isinstance(nol, (list, tuple)):
+            nol = int(nol[0]) if nol else 0
+
         if not skala:
             qp = detail.get("quantization_parameters") or {}
-            skala = (qp.get("scales") or [1.0])[0]
-            nol = (qp.get("zero_points") or [0])[0]
+            scales = qp.get("scales")
+            zeros = qp.get("zero_points")
+            scales = np.asarray([] if scales is None else scales, dtype=np.float32).reshape(-1)
+            zeros = np.asarray([] if zeros is None else zeros, dtype=np.int32).reshape(-1)
+            skala = float(scales[0]) if scales.size else 1.0
+            nol = int(zeros[0]) if zeros.size else 0
         return (t.astype(np.float32) - float(nol)) * float(skala or 1.0)
 
     def _masukan(self, img: Image.Image) -> np.ndarray:
-        sisi = int(self.meta.get("img_size", 224) or 224)
+        sisi = self.sisi
         x = np.asarray(img.convert("RGB").resize((sisi, sisi), Image.BILINEAR), dtype=np.float32)
 
         dt = self.inp["dtype"]
@@ -397,7 +419,7 @@ class Bundle:
             return np.zeros((sisi, sisi), dtype=np.float32)
 
     def prediksi(self, img: Image.Image, top_k: int = 3) -> dict:
-        sisi = int(self.meta.get("img_size", 224) or 224)
+        sisi = self.sisi
         rgb = np.asarray(img.convert("RGB").resize((sisi, sisi), Image.BILINEAR), dtype=np.uint8)
         kualitas = kualitas_citra(rgb)
         x = self._masukan(img)

@@ -42,7 +42,7 @@ MAKS_MB = int(os.environ.get("PLANTCARE_MAX_MB", "8"))
 BATAS_TRANSPORT = (MAKS_MB + 1) * 1024 * 1024
 
 # Hanya berkas ini yang boleh disajikan dari akar folder.
-STATIC_FILES = {"index.html", "app.js", "styles.css", "bench.html"}
+STATIC_FILES = {"index.html", "app.js", "styles.css", "bench.html", "bench.js"}
 
 # Folder yang boleh disajikan, beserta ekstensi yang diizinkan.
 STATIC_DIRS = {

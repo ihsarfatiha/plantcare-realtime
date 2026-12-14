@@ -8,19 +8,45 @@
     "Late_Blight"
   ],
   "metrics": {
-    "acc": 0.9756880222618779,
-    "f1_macro": 0.975126273923339,
-    "precision_macro": 0.9740669412799732,
-    "recall_macro": 0.9768114029946542,
+    "acc": 0.9851851851851852,
+    "f1_macro": 0.9848389167326873,
+    "precision_macro": 0.9829439952081461,
+    "recall_macro": 0.987041414937396,
+    "holdout_test": {
+      "n_images": 405,
+      "acc": 0.9851851851851852,
+      "f1_macro": 0.9848389167326873,
+      "precision_macro": 0.9829439952081461,
+      "recall_macro": 0.987041414937396
+    },
     "cv_5fold": {
-      "acc_mean": 0.9756880222618779,
-      "f1_mean": 0.975126273923339,
-      "precision_mean": 0.9740669412799732,
-      "recall_mean": 0.9768114029946542
+      "acc_mean": 0.9904572675466803,
+      "acc_std": 0.004794754819497148,
+      "f1_mean": 0.9903890490621395,
+      "f1_std": 0.004884261949438682,
+      "precision_mean": 0.990072490648285,
+      "precision_std": 0.004996563636264505,
+      "recall_mean": 0.990779799209708,
+      "recall_std": 0.004724464996062032
     }
   },
   "quantization": {
-    "mode": "float32"
+    "mode": "dynamic-range",
+    "weights": "int8",
+    "activations": "float32"
+  },
+  "training": {
+    "protocol": "two-stage fine-tuning",
+    "folds": 5,
+    "epochs_frozen": 10,
+    "epochs_fine_tune": 20,
+    "best_fold": 5
+  },
+  "efficiency": {
+    "total_params": 940851,
+    "keras_size_mb": 4.12,
+    "tflite_size_mb": 1.07,
+    "cpu_latency_ms": 7.16
   },
   "input": "RGB, ukuran img_size x img_size, piksel 0-255 (normalisasi sudah di dalam model)",
   "output": "probabilitas softmax sesuai urutan labels.json"

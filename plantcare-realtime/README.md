@@ -64,20 +64,33 @@ atau JavaScript.
 | Komoditas | Model pratinjau & detail | Akurasi | XAI |
 |---|---|---|---|
 | Cabai | MobileNetV3-Small | 98,17% | Grad-CAM++ |
-| Kentang | EfficientNetV2-B0 | 98,85% | Grad-CAM++ |
+| Kentang | EfficientNetV2-B0 | 99,26% | Grad-CAM++ |
 | Terong | MobileNetV3-Large | 87,34% | Grad-CAM++ |
 
-Pratinjau dan analisis detail memakai bundel yang sama per komoditas supaya label
-konsisten. EfficientNetV2-B0 untuk kentang lebih berat di WASM (sekitar 6–10 fps pada
-CPU 2 thread), jadi gunakan target fps yang lebih rendah bila perangkat terasa berat.
+Kentang memakai bundel EfficientNetV2-B0 hasil pelatihan terbaru: two-stage
+fine-tuning 10 epoch *frozen* + 20 epoch *fine-tune*, validasi 5-fold, dan
+hold-out test 405 citra. Akurasi hold-out **99,26%** (F1 macro 99,25%; 5-fold
+CV 98,77% ± 0,52%), dengan berkas TFLite server **6,3 MB** (dynamic-range: bobot
+int8, aktivasi float32). Bundel lama 20 epoch berukuran 22,4 MB sudah diganti.
+
+Bundel server dan pratinjau memakai bobot yang sama, tetapi formatnya berbeda:
+runtime TFLite WASM belum dapat memuat model dynamic-range, sehingga pratinjau
+memakai ekspor **float32 (22,3 MB)** dari `EfficientNetV2_B0_Kentang.keras`.
+Label, kelas, dan hasil pelatihan identik; yang berubah hanya presisi bobot.
+MobileNetV3-Small kentang juga memakai ekspor float32 (3,6 MB) untuk pembanding.
+
+EfficientNetV2-B0 untuk kentang lebih berat daripada MobileNetV3 di WASM, jadi
+gunakan target fps yang lebih rendah bila perangkat terasa berat.
 
 ### Thread WASM
 
-`numThreads` diatur otomatis: `min(2, hardwareConcurrency)`. Menambah thread biasanya
-menaikkan fps, tetapi membuat CPU lebih sibuk, perangkat lebih panas, dan baterai lebih
-cepat habis. Nilai 2 dipilih karena build TFLite WASM tertentu dapat macet bila dipaksa
-4 thread; turunkan ke 1 (atau target fps) bila perangkat terasa berat. Inferensi
-multi-thread membutuhkan header COOP/COEP; `serve.py` sudah memasangnya.
+`numThreads` diatur otomatis: `min(2, hardwareConcurrency)`. Setelah model
+dimuat, aplikasi menjalankan satu inferensi pemanasan dengan tensor nol.
+Inferensi pertama pada build TFLite WASM ini dapat mengembalikan keluaran nol,
+sehingga tanpa pemanasan foto pertama tampil dengan probabilitas seragam.
+Menambah thread biasanya menaikkan fps, tetapi membuat CPU lebih sibuk, perangkat
+lebih panas, dan baterai lebih cepat habis. Inferensi multi-thread membutuhkan
+header COOP/COEP; `serve.py` sudah memasangnya.
 
 ## Struktur
 

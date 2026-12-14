@@ -16,7 +16,7 @@ const CROPS = {
     nama: "Kentang",
     model: "kentang__EfficientNetV2-B0",
     arch: "EfficientNetV2-B0",
-    acc: "98,85%",
+    acc: "99,26%",
   },
   terong: {
     nama: "Terong",
@@ -229,6 +229,13 @@ async function loadModel(crop) {
     `models/${conf.model}/model.tflite`,
     { numThreads: NUM_THREADS }
   );
+
+  /* Pemanasan: inferensi pertama setelah model dimuat dapat mengembalikan
+     keluaran nol pada runtime TFLite WASM ini. Tanpa pemanasan, foto pertama
+     yang diunggah tampil dengan probabilitas seragam (33,3% tiap kelas). */
+  const pemanasan = model.predict(tf.zeros([1, 224, 224, 3], "float32"));
+  await pemanasan.data();
+  pemanasan.dispose();
 
   const entry = { model, labels };
   modelCache.set(conf.model, entry);
