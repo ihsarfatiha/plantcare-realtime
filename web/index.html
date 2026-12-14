@@ -59,7 +59,6 @@
     <p class="nav-label">Navigasi Utama</p>
     <nav class="nav" aria-label="Navigasi utama">
       <a href="#/dashboard" data-nav="dashboard"><svg><use href="#i-grid"></use></svg><span>Dashboard</span></a>
-      <a href="#/riwayat" data-nav="riwayat"><svg><use href="#i-history"></use></svg><span>Riwayat</span></a>
       <a href="#/deteksi/cabai" data-nav="cabai"><svg><use href="#i-leaf"></use></svg><span>Deteksi Daun Cabai</span></a>
       <a href="#/deteksi/kentang" data-nav="kentang"><svg><use href="#i-potato"></use></svg><span>Deteksi Daun Kentang</span></a>
       <a href="#/deteksi/terong" data-nav="terong"><svg><use href="#i-eggplant"></use></svg><span>Deteksi Daun Terong</span></a>
@@ -68,6 +67,7 @@
       <a href="#/panduan" data-nav="panduan"><svg><use href="#i-book"></use></svg><span>Panduan</span></a>
       <a href="#/batasan" data-nav="batasan"><svg><use href="#i-shield"></use></svg><span>Batasan Model</span></a>
       <a href="#/evaluasi" data-nav="evaluasi"><svg><use href="#i-chart"></use></svg><span>Evaluasi Model</span></a>
+      <a href="#/riwayat" data-nav="riwayat"><svg><use href="#i-history"></use></svg><span>Riwayat</span></a>
     </nav>
 
     <div class="sidebar-foot">
@@ -147,14 +147,6 @@
             <span class="stat-icon"><svg><use href="#i-leaf"></use></svg></span>
             <p class="stat-foot">Gabungan seluruh komoditas</p>
           </article>
-          <article class="card stat">
-            <div>
-              <p class="stat-label">Pemindaian tersimpan</p>
-              <p class="stat-value"><span id="statScans">0</span><small>di peramban</small></p>
-            </div>
-            <span class="stat-icon"><svg><use href="#i-history"></use></svg></span>
-            <p class="stat-foot">Disimpan di peramban, bukan server</p>
-          </article>
         </div>
 
         <div class="section-head">
@@ -230,37 +222,6 @@
             </div>
           </article>
 
-        </div>
-
-        <div class="dash-grid">
-          <article class="card panel">
-            <div class="panel-head">
-              <div>
-                <h2>Riwayat pemindaian</h2>
-                <p>Hanya berisi hasil yang benar-benar Anda jalankan di peramban ini.</p>
-              </div>
-              <div class="panel-head-actions">
-                <a class="link-sm" href="#/riwayat">Lihat semua</a>
-                <button class="btn btn-ghost btn-sm" id="clearHistory" type="button" hidden>Hapus</button>
-              </div>
-            </div>
-            <ul class="history" id="historyList"></ul>
-          </article>
-
-          <article class="card panel">
-            <div class="panel-head">
-              <div>
-                <h2>Sebaran hasil</h2>
-                <p id="distributionNote">Belum ada pemindaian tersimpan.</p>
-              </div>
-            </div>
-            <div class="dist-bar" id="distBar" aria-hidden="true"></div>
-            <ul class="dist-legend" id="distLegend"></ul>
-            <div class="panel-foot">
-              <svg><use href="#i-shield"></use></svg>
-              <span>Data disimpan lokal dengan <code>localStorage</code>; tidak dikirim ke mana pun.</span>
-            </div>
-          </article>
         </div>
       </section>
 

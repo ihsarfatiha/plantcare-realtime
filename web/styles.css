@@ -378,7 +378,7 @@ main { padding: 24px 24px 44px; flex: 1; }
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 14px;
   margin-bottom: 30px;
 }
@@ -538,12 +538,6 @@ main { padding: 24px 24px 44px; flex: 1; }
 .module .btn { margin-top: auto; width: 100%; }
 
 /* ------------------------------------------------------------- dashboard */
-
-.dash-grid {
-  display: grid;
-  grid-template-columns: 1.55fr 1fr;
-  gap: 14px;
-}
 
 .panel { padding: 18px 20px; }
 .panel-head {
@@ -1137,10 +1131,6 @@ main { padding: 24px 24px 44px; flex: 1; }
 
 /* ------------------------------------------------------------ responsive */
 
-@media (max-width: 1240px) {
-  .stat-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
 @media (max-width: 1080px) {
   .sidebar {
     transform: translateX(-100%);
@@ -1158,7 +1148,6 @@ main { padding: 24px 24px 44px; flex: 1; }
 
 @media (max-width: 900px) {
   .work-grid { grid-template-columns: 1fr; }
-  .dash-grid { grid-template-columns: 1fr; }
   .module-grid { grid-template-columns: 1fr 1fr; }
   .only-wide { display: none; }
 }
@@ -1185,7 +1174,6 @@ main { padding: 24px 24px 44px; flex: 1; }
 }
 
 @media (max-width: 520px) {
-  .stat-grid { grid-template-columns: 1fr; }
   .verdict { flex-wrap: wrap; }
   .panel-head { flex-wrap: wrap; }
   .panel-title { flex: 1 1 100%; }
@@ -1249,26 +1237,6 @@ main { padding: 24px 24px 44px; flex: 1; }
 }
 .history-conf.is-high { color: var(--primary); }
 .history-conf.is-low { color: var(--error); }
-.history-empty {
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--muted);
-  padding: 8px 0 4px;
-}
-
-.dist-bar {
-  display: flex;
-  height: 10px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--surface-container);
-  margin: 2px 0 11px;
-}
-.dist-bar i { display: block; height: 100%; }
-.dist-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--ink-soft); }
-.dist-legend li { display: flex; align-items: center; gap: 6px; }
-.dist-legend i { width: 8px; height: 8px; border-radius: 2px; }
-
 /* --------------------------------------------------------- training data */
 
 .view { display: block; }
@@ -1790,21 +1758,6 @@ main { padding: 24px 24px 44px; flex: 1; }
 /* ------------------------------------------------------ riwayat lengkap */
 
 body.modal-open { overflow: hidden; }
-
-.panel-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: none;
-}
-.link-sm {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--primary);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.link-sm:hover { text-decoration: underline; }
 
 .history-toolbar {
   display: flex;
