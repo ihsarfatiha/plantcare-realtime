@@ -126,9 +126,9 @@ plantcare-realtime/
 
 - Default bind `127.0.0.1`. Jangan set `HOST=0.0.0.0` tanpa reverse proxy,
   autentikasi, dan HTTPS.
-- Hanya `index.html`, `app.js`, `styles.css`, `bench.html`, `vendor/*`, dan
+- Hanya `index.html`, `app.js`, `styles.css`, `bench.html`, `assets/*`, `vendor/*`, dan
   `models/*` yang disajikan. Kode sumber, README, `.git`, dan `__pycache__` diblokir.
-- Proxy API dibatasi ke endpoint `health`, `models`, `evaluation`, dan `predict`.
+- Proxy API dibatasi ke endpoint `health`, `models`, dan `predict`.
   Batas berkas 8 MB di antarmuka dan backend; proxy memberi kelonggaran 1 MB
   untuk overhead multipart, lalu backend tetap menolak isi berkas > 8 MB.
 - Header keamanan: CSP, COOP/COEP/CORP, `X-Content-Type-Options`, `X-Frame-Options`,

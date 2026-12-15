@@ -116,14 +116,10 @@ code {
 .brand-mark {
   width: 36px;
   height: 36px;
-  border-radius: 11px;
-  background: var(--primary);
-  color: var(--primary-soft);
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 14px -8px rgba(0, 76, 34, .9);
 }
-.brand-mark svg { width: 21px; height: 21px; stroke-width: 1.9; }
+.brand-mark img { width: 100%; height: 100%; display: block; object-fit: contain; }
 
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-text strong {
@@ -232,18 +228,12 @@ code {
   text-overflow: ellipsis;
 }
 
-.avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--primary-soft);
-  font-family: var(--font-head);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .04em;
-  display: grid;
-  place-items: center;
+.umb-logo {
+  width: 36px;
+  height: 36px;
+  display: block;
+  flex: none;
+  object-fit: contain;
 }
 
 main { padding: 24px 24px 44px; flex: 1; }

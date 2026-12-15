@@ -46,11 +46,12 @@ STATIC_FILES = {"index.html", "app.js", "styles.css", "bench.html", "bench.js"}
 
 # Folder yang boleh disajikan, beserta ekstensi yang diizinkan.
 STATIC_DIRS = {
+    "assets": {".png"},
     "vendor": {".js", ".wasm", ".json", ".txt"},
     "models": {".tflite", ".json"},
 }
 
-API_GET = {"health", "models", "evaluation"}
+API_GET = {"health", "models"}
 API_POST = {"predict"}
 
 mimetypes.add_type("application/wasm", ".wasm")
