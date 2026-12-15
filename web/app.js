@@ -167,15 +167,9 @@ const el = {
   statAcc: document.getElementById("statAcc"),
   statAccUnit: document.getElementById("statAccUnit"),
   statClasses: document.getElementById("statClasses"),
-  statScans: document.getElementById("statScans"),
   todayLabel: document.getElementById("todayLabel"),
 
   moduleGrid: document.getElementById("moduleGrid"),
-  historyList: document.getElementById("historyList"),
-  clearHistory: document.getElementById("clearHistory"),
-  distBar: document.getElementById("distBar"),
-  distLegend: document.getElementById("distLegend"),
-  distributionNote: document.getElementById("distributionNote"),
 
   cropKicker: document.getElementById("cropKicker"),
   cropTitle: document.getElementById("cropTitle"),
@@ -383,7 +377,7 @@ function catatRiwayat(hasil) {
   });
   state.riwayat = state.riwayat.slice(0, MAKS_RIWAYAT);
   simpanRiwayat();
-  gambarDashboard();
+  gambarHalamanRiwayat();
 }
 
 /* ----------------------------------------------------------------- router */
@@ -522,8 +516,6 @@ function gambarDashboard() {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   }).format(new Date());
 
-  el.statScans.textContent = String(state.riwayat.length);
-
   document.querySelectorAll(".module").forEach((kartu) => {
     const kunci = kartu.dataset.commodity;
     const info = KOMODITAS[kunci];
@@ -548,8 +540,6 @@ function gambarDashboard() {
       badge.classList.add("is-demo");
     }
   });
-
-  gambarRiwayat();
 }
 
 function itemRiwayatHTML(r, lengkap = false) {
@@ -586,49 +576,6 @@ function itemRiwayatHTML(r, lengkap = false) {
       </button>
       ${hapus}
     </li>`;
-}
-
-function gambarRiwayat() {
-  el.clearHistory.hidden = state.riwayat.length === 0;
-
-  if (!state.riwayat.length) {
-    el.historyList.innerHTML = `
-      <li class="history-empty">
-        Belum ada pemindaian. Buka salah satu modul deteksi, lalu jalankan analisis —
-        hasilnya akan tersimpan di sini.
-      </li>`;
-  } else {
-    el.historyList.innerHTML = state.riwayat.slice(0, 7)
-      .map((r) => itemRiwayatHTML(r, false))
-      .join("");
-  }
-
-  const hitung = {};
-  state.riwayat.forEach((r) => { hitung[r.crop] = (hitung[r.crop] || 0) + 1; });
-  const total = state.riwayat.length;
-  const urutan = ["cabai", "kentang", "terong"].filter((k) => hitung[k]);
-  const warna = { cabai: "#166534", kentang: "#006c49", terong: "#8bd79b" };
-
-  if (!total) {
-    el.distBar.innerHTML = "";
-    el.distBar.hidden = true;
-    el.distLegend.innerHTML = "";
-    el.distributionNote.textContent = "Belum ada pemindaian tersimpan.";
-  } else {
-    el.distBar.hidden = false;
-    el.distributionNote.textContent = `${total} pemindaian tersimpan di peramban ini.`;
-    el.distBar.innerHTML = urutan.map((k) => {
-      const persen = (hitung[k] / total) * 100;
-      return `<i style="width:${persen}%;background:${warna[k]}" title="${KOMODITAS[k].nama}: ${hitung[k]}"></i>`;
-    }).join("");
-
-    el.distLegend.innerHTML = urutan.map((k) => {
-      const persen = Math.round((hitung[k] / total) * 100);
-      return `<li><i style="background:${warna[k]}"></i>${KOMODITAS[k].nama} ${persen}%</li>`;
-    }).join("");
-  }
-
-  gambarHalamanRiwayat();
 }
 
 function gambarHalamanRiwayat() {
@@ -756,7 +703,7 @@ function hapusRiwayat(id) {
   state.riwayat = state.riwayat.filter((x) => idEntri(x) !== id);
   simpanRiwayat();
   if (state.detailRiwayat && idEntri(state.detailRiwayat) === id) tutupDetailRiwayat();
-  gambarDashboard();
+  gambarHalamanRiwayat();
   toast("Entri riwayat dihapus.");
 }
 
@@ -766,7 +713,7 @@ function hapusSemuaRiwayat() {
   state.riwayat = [];
   simpanRiwayat();
   tutupDetailRiwayat();
-  gambarDashboard();
+  gambarHalamanRiwayat();
   toast("Riwayat pemindaian dihapus.");
 }
 
@@ -1811,7 +1758,6 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") tutupNav();
 });
 
-el.clearHistory.addEventListener("click", hapusSemuaRiwayat);
 el.clearHistoryPage.addEventListener("click", hapusSemuaRiwayat);
 
 document.addEventListener("click", (e) => {
@@ -1882,6 +1828,7 @@ document.addEventListener("keydown", (e) => {
 /* ------------------------------------------------------------------ mulai */
 
 gambarDashboard();
+gambarHalamanRiwayat();
 gambarKepalaDeteksi();
 tampilkanRute();
 periksaServer();

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "upload_limit_mb": 8,
   "xai_method": "gradcam++",
   "xai": {
@@ -45,17 +45,21 @@
       "latin": "Solanum tuberosum L.",
       "bundle": "kentang__EfficientNetV2-B0",
       "arch": "EfficientNetV2-B0",
-      "acc": 0.9884560260728219,
-      "f1_macro": 0.9879966789166402,
-      "mode": "float32",
+      "acc": 0.9925925925925926,
+      "f1_macro": 0.9924815391927059,
+      "mode": "dynamic-range",
       "img_size": 224,
-      "size_mb": 22.36,
+      "size_mb": 6.3,
       "classes": [
         "Early_Blight",
         "Healthy",
         "Late_Blight"
       ],
-      "kelas_demo": ["Early_Blight", "Healthy", "Late_Blight"],
+      "kelas_demo": [
+        "Early_Blight",
+        "Healthy",
+        "Late_Blight"
+      ],
       "garis_kelas": "Early_Blight · Healthy · Late_Blight"
     },
     "terong": {
