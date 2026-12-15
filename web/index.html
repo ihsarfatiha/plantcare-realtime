@@ -38,10 +38,6 @@
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.8v10.4M7.6 10l4.4 4.4 4.4-4.4"/><path d="M4.5 16.8v1.9a2.3 2.3 0 0 0 2.3 2.3h10.4a2.3 2.3 0 0 0 2.3-2.3v-1.9"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M13.8 3.5H7.2a1.7 1.7 0 0 0-1.7 1.7v13.6a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7V8.2Z"/><path d="M13.8 3.5v4.7h4.7"/></symbol>
   <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><path d="M4 12h16"/></symbol>
-  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
-  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 </svg>
 
@@ -67,7 +63,6 @@
       <p class="nav-label nav-label-inside">Informasi</p>
       <a href="#/panduan" data-nav="panduan"><svg><use href="#i-book"></use></svg><span>Panduan</span></a>
       <a href="#/batasan" data-nav="batasan"><svg><use href="#i-shield"></use></svg><span>Batasan Model</span></a>
-      <a href="#/evaluasi" data-nav="evaluasi"><svg><use href="#i-chart"></use></svg><span>Evaluasi Model</span></a>
     </nav>
 
     <div class="sidebar-foot">
@@ -643,39 +638,6 @@
         </div>
       </section>
 
-      <!-- ================= EVALUASI ================= -->
-      <section class="view" data-view="evaluasi" hidden>
-        <div class="page-head">
-          <div>
-            <p class="kicker kicker-green">Evaluasi model</p>
-            <h1>Bukti di balik<br class="only-wide"> angka akurasi.</h1>
-            <p class="page-sub">
-              Confusion matrix, metrik per kelas, kurva pelatihan, dan galeri XAI dari proses
-              pelatihan tiap komoditas. Semua gambar berasal dari aset evaluasi proyek.
-            </p>
-          </div>
-          <div class="page-head-side">
-            <span class="chip chip-soft" id="evalChip"><svg><use href="#i-chart"></use></svg><span>memuat…</span></span>
-          </div>
-        </div>
-
-        <div class="eval-tabs" id="evalTabs" role="tablist" aria-label="Pilih komoditas">
-          <button class="eval-tab is-active" type="button" role="tab" aria-selected="true" data-eval="cabai">Cabai</button>
-          <button class="eval-tab" type="button" role="tab" aria-selected="false" data-eval="kentang">Kentang</button>
-          <button class="eval-tab" type="button" role="tab" aria-selected="false" data-eval="terong">Terong</button>
-        </div>
-
-        <p class="eval-note" id="evalNote">Pilih komoditas untuk melihat aset evaluasinya.</p>
-
-        <div class="eval-grid" id="evalGrid"></div>
-
-        <div class="eval-empty card" id="evalEmpty" hidden>
-          <svg><use href="#i-chart"></use></svg>
-          <h2>Aset evaluasi belum tersedia</h2>
-          <p>Letakkan gambar evaluasi di <code>web/training_assets/</code> dan daftarkan namanya di <code>config/models.json</code>.</p>
-        </div>
-      </section>
-
     </main>
 
     <footer class="footer">
@@ -722,44 +684,6 @@
         </div>
       </div>
     </div>
-  </div>
-</div>
-
-<!-- ================= LIGHTBOX EVALUASI ================= -->
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle" hidden>
-  <div class="lightbox-backdrop" data-lightbox-close></div>
-  <div class="lightbox-shell">
-    <header class="lightbox-head">
-      <div class="lightbox-meta">
-        <span class="lightbox-group" id="lightboxGroup">—</span>
-        <h2 id="lightboxTitle">—</h2>
-      </div>
-      <div class="lightbox-tools">
-        <span class="lightbox-count" id="lightboxCount">1 / 1</span>
-        <button class="lightbox-btn" id="lightboxZoomOut" type="button" aria-label="Perkecil gambar">
-          <svg><use href="#i-minus"></use></svg>
-        </button>
-        <button class="lightbox-btn lightbox-zoom" id="lightboxZoomReset" type="button" aria-label="Kembalikan ke ukuran pas">100%</button>
-        <button class="lightbox-btn" id="lightboxZoomIn" type="button" aria-label="Perbesar gambar">
-          <svg><use href="#i-plus"></use></svg>
-        </button>
-        <button class="lightbox-btn lightbox-close" id="lightboxClose" type="button" aria-label="Tutup pratinjau">
-          <svg><use href="#i-close"></use></svg>
-        </button>
-      </div>
-    </header>
-    <div class="lightbox-stage" id="lightboxStage">
-      <img id="lightboxImg" alt="" draggable="false">
-    </div>
-    <footer class="lightbox-foot">
-      <button class="lightbox-nav" id="lightboxPrev" type="button">
-        <svg><use href="#i-chevron-left"></use></svg><span>Sebelumnya</span>
-      </button>
-      <p class="lightbox-hint">Esc tutup · ← → pindah · scroll atau ± perbesar · seret untuk menggeser</p>
-      <button class="lightbox-nav" id="lightboxNext" type="button">
-        <span>Berikutnya</span><svg><use href="#i-chevron-right"></use></svg>
-      </button>
-    </footer>
   </div>
 </div>
 

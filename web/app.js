@@ -237,12 +237,6 @@ const el = {
   uncertain: document.getElementById("uncertain"),
   uncertainText: document.getElementById("uncertainText"),
 
-  evalChip: document.getElementById("evalChip"),
-  evalTabs: document.getElementById("evalTabs"),
-  evalGrid: document.getElementById("evalGrid"),
-  evalNote: document.getElementById("evalNote"),
-  evalEmpty: document.getElementById("evalEmpty"),
-
   historyFullList: document.getElementById("historyFullList"),
   historyFilters: document.getElementById("historyFilters"),
   historyTotal: document.getElementById("historyTotal"),
@@ -268,19 +262,6 @@ const el = {
   historyDetailOpen: document.getElementById("historyDetailOpen"),
   historyDetailDelete: document.getElementById("historyDetailDelete"),
 
-  lightbox: document.getElementById("lightbox"),
-  lightboxImg: document.getElementById("lightboxImg"),
-  lightboxTitle: document.getElementById("lightboxTitle"),
-  lightboxGroup: document.getElementById("lightboxGroup"),
-  lightboxCount: document.getElementById("lightboxCount"),
-  lightboxStage: document.getElementById("lightboxStage"),
-  lightboxPrev: document.getElementById("lightboxPrev"),
-  lightboxNext: document.getElementById("lightboxNext"),
-  lightboxZoomIn: document.getElementById("lightboxZoomIn"),
-  lightboxZoomOut: document.getElementById("lightboxZoomOut"),
-  lightboxZoomReset: document.getElementById("lightboxZoomReset"),
-  lightboxClose: document.getElementById("lightboxClose"),
-
   toast: document.getElementById("toast"),
   toastText: document.getElementById("toastText"),
   menuBtn: document.getElementById("menuBtn"),
@@ -305,9 +286,6 @@ const state = {
   riwayat: muatRiwayat(),
   filterRiwayat: "semua",
   detailRiwayat: null,
-  lightbox: { daftar: [], idx: 0, skala: 1, x: 0, y: 0, seret: null, fokus: null },
-  evaluasi: null,
-  evalKom: "cabai",
   umpanTerkirim: false,
 };
 
@@ -417,7 +395,7 @@ function ruteSekarang() {
   if (bagian[0] === "deteksi" && KOMODITAS[bagian[1]]) {
     return { nama: "deteksi", crop: bagian[1] };
   }
-  if (["panduan", "batasan", "evaluasi", "dashboard", "riwayat"].includes(bagian[0])) {
+  if (["panduan", "batasan", "dashboard", "riwayat"].includes(bagian[0])) {
     return { nama: bagian[0], sub: bagian[1] };
   }
   return { nama: "dashboard" };
@@ -427,7 +405,6 @@ function tampilkanRute() {
   const rute = ruteSekarang();
   const pindahKomoditas = rute.nama === "deteksi" && rute.crop !== state.crop;
 
-  if (!el.lightbox.hidden) tutupLightbox();
   if (!el.historyModal.hidden) tutupDetailRiwayat();
 
   state.rute = rute.nama;
@@ -449,14 +426,12 @@ function tampilkanRute() {
     riwayat: "Riwayat",
     panduan: "Panduan",
     batasan: "Batasan model",
-    evaluasi: "Evaluasi model",
   };
   document.title = rute.nama === "deteksi"
     ? `Deteksi daun ${KOMODITAS[state.crop].nama} — PlantCare AI`
     : `${judul[rute.nama] || "Dashboard"} — PlantCare AI`;
 
   if (rute.nama === "deteksi") gambarKepalaDeteksi();
-  if (rute.nama === "evaluasi") gambarEvaluasi();
   if (rute.nama === "riwayat") gambarHalamanRiwayat();
 
   tutupNav();
@@ -864,231 +839,10 @@ function eksporRiwayat(format) {
   toast(`${entri.length} entri diekspor ke JSON.`);
 }
 
-/* ---------------------------------------------------------------- evaluasi */
-
-const KELOMPOK_EVAL = ["Kinerja", "Data", "Pelatihan", "XAI"];
-
-async function muatEvaluasi() {
-  if (state.evaluasi) return state.evaluasi;
-  try {
-    const res = await fetch("api/evaluation", { cache: "no-store" });
-    if (!res.ok) throw new Error("aset tidak tersedia");
-    state.evaluasi = await res.json();
-  } catch {
-    state.evaluasi = {};
-  }
-  return state.evaluasi;
-}
-
-const LB_MIN = 1;
-const LB_MAX = 5;
-
-function daftarEvalSekarang() {
-  return (state.evaluasi?.[state.evalKom] || []).map((a) => ({
-    file: a.file,
-    src: `training_assets/${encodeURIComponent(a.file)}`,
-    judul: a.title,
-    grup: a.group || "Evaluasi",
-  }));
-}
+/* ------------------------------------------------------------ kunci gulir */
 
 function perbaruiKunciGulir() {
-  document.body.classList.toggle(
-    "modal-open",
-    !el.lightbox.hidden || !el.historyModal.hidden,
-  );
-}
-
-function bukaGambarEval(file) {
-  const daftar = daftarEvalSekarang();
-  if (!daftar.length) return;
-
-  const idx = Math.max(0, daftar.findIndex((a) => a.file === file));
-  state.lightbox = {
-    daftar,
-    idx,
-    skala: 1,
-    x: 0,
-    y: 0,
-    seret: null,
-    fokus: document.activeElement,
-  };
-
-  el.lightbox.hidden = false;
-  gambarLightbox();
-  perbaruiKunciGulir();
-  el.lightboxClose.focus();
-}
-
-function gambarLightbox() {
-  const lb = state.lightbox;
-  const item = lb.daftar[lb.idx];
-  if (!item) return;
-
-  el.lightboxImg.src = item.src;
-  el.lightboxImg.alt = item.judul;
-  el.lightboxTitle.textContent = item.judul;
-  el.lightboxGroup.textContent = item.grup;
-  el.lightboxCount.textContent = `${lb.idx + 1} / ${lb.daftar.length}`;
-  el.lightboxPrev.disabled = lb.idx === 0;
-  el.lightboxNext.disabled = lb.idx === lb.daftar.length - 1;
-  terapkanLightbox();
-}
-
-function terapkanLightbox() {
-  const lb = state.lightbox;
-  el.lightboxImg.style.transform = `translate(${lb.x}px, ${lb.y}px) scale(${lb.skala})`;
-  el.lightboxZoomReset.textContent = `${Math.round(lb.skala * 100)}%`;
-  el.lightboxStage.classList.toggle("is-zoomed", lb.skala > 1.001);
-}
-
-function batasLightbox() {
-  const lb = state.lightbox;
-  const img = el.lightboxImg;
-  const stage = el.lightboxStage;
-  if (!img.offsetWidth) return;
-
-  const maxX = Math.max(0, (img.offsetWidth * lb.skala - stage.clientWidth) / 2);
-  const maxY = Math.max(0, (img.offsetHeight * lb.skala - stage.clientHeight) / 2);
-  lb.x = Math.min(maxX, Math.max(-maxX, lb.x));
-  lb.y = Math.min(maxY, Math.max(-maxY, lb.y));
-}
-
-function aturSkalaLightbox(nilai, cx, cy) {
-  const lb = state.lightbox;
-  const baru = Math.min(LB_MAX, Math.max(LB_MIN, nilai));
-  if (Math.abs(baru - lb.skala) < 0.001) return;
-
-  const rect = el.lightboxStage.getBoundingClientRect();
-  const px = (cx ?? rect.left + rect.width / 2) - rect.left - rect.width / 2;
-  const py = (cy ?? rect.top + rect.height / 2) - rect.top - rect.height / 2;
-  const rasio = baru / lb.skala;
-
-  lb.x = px - (px - lb.x) * rasio;
-  lb.y = py - (py - lb.y) * rasio;
-  lb.skala = baru;
-
-  if (baru === LB_MIN) {
-    lb.x = 0;
-    lb.y = 0;
-  }
-
-  batasLightbox();
-  terapkanLightbox();
-}
-
-function pindahLightbox(arah) {
-  const lb = state.lightbox;
-  const idx = lb.idx + arah;
-  if (idx < 0 || idx >= lb.daftar.length) return;
-
-  lb.idx = idx;
-  lb.skala = 1;
-  lb.x = 0;
-  lb.y = 0;
-  lb.seret = null;
-  el.lightboxStage.classList.remove("is-dragging");
-  gambarLightbox();
-}
-
-function tutupLightbox() {
-  if (el.lightbox.hidden) return;
-
-  el.lightbox.hidden = true;
-  el.lightboxImg.removeAttribute("src");
-  const fokus = state.lightbox.fokus;
-  state.lightbox = { daftar: [], idx: 0, skala: 1, x: 0, y: 0, seret: null, fokus: null };
-  perbaruiKunciGulir();
-  if (fokus && typeof fokus.focus === "function") fokus.focus();
-}
-
-function gambarEvaluasi() {
-  if (!el.evalGrid || !el.evalTabs) return;
-  const kom = state.evalKom || "cabai";
-
-  el.evalTabs.querySelectorAll(".eval-tab").forEach((b) => {
-    const aktif = b.dataset.eval === kom;
-    b.classList.toggle("is-active", aktif);
-    b.setAttribute("aria-selected", aktif ? "true" : "false");
-  });
-
-  if (!state.evaluasi) {
-    el.evalNote.textContent = "Memuat aset evaluasi…";
-    el.evalEmpty.hidden = true;
-    el.evalGrid.innerHTML = "";
-    if (el.evalChip) el.evalChip.lastElementChild.textContent = "memuat…";
-    muatEvaluasi().then(() => {
-      if (state.rute === "evaluasi") gambarEvaluasi();
-    });
-    return;
-  }
-
-  const daftar = state.evaluasi[kom] || [];
-  const info = KOMODITAS[kom] || { nama: kom };
-
-  if (el.evalChip) {
-    el.evalChip.lastElementChild.textContent = daftar.length
-      ? `${daftar.length} aset · ${info.nama}`
-      : `belum ada aset · ${info.nama}`;
-  }
-
-  el.evalNote.textContent = daftar.length
-    ? `${daftar.length} aset evaluasi ${info.nama.toLowerCase()}, dikelompokkan menurut jenis bukti. Klik gambar untuk membuka pratinjau dengan zoom dan panah.`
-    : `Belum ada aset evaluasi untuk ${info.nama.toLowerCase()}.`;
-
-  el.evalEmpty.hidden = daftar.length > 0;
-  el.evalGrid.innerHTML = "";
-  if (!daftar.length) return;
-
-  const grup = new Map(KELOMPOK_EVAL.map((g) => [g, []]));
-  daftar.forEach((a) => {
-    const g = a.group || "Lainnya";
-    if (!grup.has(g)) grup.set(g, []);
-    grup.get(g).push(a);
-  });
-
-  grup.forEach((items, namaGrup) => {
-    if (!items.length) return;
-
-    const judul = document.createElement("h2");
-    judul.className = "eval-group-title";
-    judul.textContent = namaGrup;
-    el.evalGrid.appendChild(judul);
-
-    const baris = document.createElement("div");
-    baris.className = "eval-row";
-
-    items.forEach((a) => {
-      const src = `training_assets/${encodeURIComponent(a.file)}`;
-      const fig = document.createElement("figure");
-      fig.className = "eval-card";
-
-      const img = document.createElement("img");
-      img.loading = "lazy";
-      img.decoding = "async";
-      img.src = src;
-      img.alt = a.title;
-
-      const cap = document.createElement("figcaption");
-      cap.textContent = a.title;
-
-      fig.append(img, cap);
-      fig.tabIndex = 0;
-      fig.setAttribute("role", "button");
-      fig.setAttribute("aria-label", `Buka ${a.title}`);
-      fig.addEventListener("click", () => bukaGambarEval(a.file));
-      fig.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          bukaGambarEval(a.file);
-        }
-      });
-
-      baris.appendChild(fig);
-    });
-
-    el.evalGrid.appendChild(baris);
-  });
+  document.body.classList.toggle("modal-open", !el.historyModal.hidden);
 }
 
 /* -------------------------------------------------------------- deteksi UI */
@@ -2115,31 +1869,6 @@ function jebakFokus(e, wadah) {
 }
 
 document.addEventListener("keydown", (e) => {
-  if (!el.lightbox.hidden) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      tutupLightbox();
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      pindahLightbox(-1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      pindahLightbox(1);
-    } else if (e.key === "+" || e.key === "=") {
-      e.preventDefault();
-      aturSkalaLightbox(state.lightbox.skala * 1.25);
-    } else if (e.key === "-") {
-      e.preventDefault();
-      aturSkalaLightbox(state.lightbox.skala / 1.25);
-    } else if (e.key === "0") {
-      e.preventDefault();
-      aturSkalaLightbox(1);
-    } else if (e.key === "Tab") {
-      jebakFokus(e, el.lightbox);
-    }
-    return;
-  }
-
   if (!el.historyModal.hidden) {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -2149,81 +1878,6 @@ document.addEventListener("keydown", (e) => {
     }
   }
 });
-
-/* ------------------------------------------------------------ lightbox UI */
-
-el.lightboxClose.addEventListener("click", tutupLightbox);
-el.lightbox.querySelector("[data-lightbox-close]").addEventListener("click", tutupLightbox);
-el.lightboxPrev.addEventListener("click", () => pindahLightbox(-1));
-el.lightboxNext.addEventListener("click", () => pindahLightbox(1));
-el.lightboxZoomIn.addEventListener("click", () => aturSkalaLightbox(state.lightbox.skala * 1.25));
-el.lightboxZoomOut.addEventListener("click", () => aturSkalaLightbox(state.lightbox.skala / 1.25));
-el.lightboxZoomReset.addEventListener("click", () => aturSkalaLightbox(1));
-
-el.lightboxImg.addEventListener("load", () => {
-  if (el.lightbox.hidden) return;
-  batasLightbox();
-  terapkanLightbox();
-});
-
-el.lightboxStage.addEventListener("wheel", (e) => {
-  if (el.lightbox.hidden) return;
-  e.preventDefault();
-  aturSkalaLightbox(
-    state.lightbox.skala * (e.deltaY < 0 ? 1.2 : 1 / 1.2),
-    e.clientX,
-    e.clientY,
-  );
-}, { passive: false });
-
-el.lightboxStage.addEventListener("dblclick", (e) => {
-  aturSkalaLightbox(state.lightbox.skala > 1.01 ? 1 : 2, e.clientX, e.clientY);
-});
-
-el.lightboxStage.addEventListener("pointerdown", (e) => {
-  const lb = state.lightbox;
-  if (e.button !== 0 || lb.skala <= 1.001) return;
-  e.preventDefault();
-  lb.seret = { x: e.clientX, y: e.clientY, x0: lb.x, y0: lb.y };
-  el.lightboxStage.classList.add("is-dragging");
-  if (el.lightboxStage.setPointerCapture) {
-    el.lightboxStage.setPointerCapture(e.pointerId);
-  }
-});
-
-el.lightboxStage.addEventListener("pointermove", (e) => {
-  const lb = state.lightbox;
-  if (!lb.seret) return;
-  lb.x = lb.seret.x0 + (e.clientX - lb.seret.x);
-  lb.y = lb.seret.y0 + (e.clientY - lb.seret.y);
-  batasLightbox();
-  terapkanLightbox();
-});
-
-function akhiriSeret(e) {
-  const lb = state.lightbox;
-  if (!lb.seret) return;
-  lb.seret = null;
-  el.lightboxStage.classList.remove("is-dragging");
-  if (el.lightboxStage.hasPointerCapture && el.lightboxStage.hasPointerCapture(e.pointerId)) {
-    el.lightboxStage.releasePointerCapture(e.pointerId);
-  }
-}
-
-el.lightboxStage.addEventListener("pointerup", akhiriSeret);
-el.lightboxStage.addEventListener("pointercancel", akhiriSeret);
-
-/* --------------------------------------------------------------- eva tabs */
-if (el.evalTabs) {
-  el.evalTabs.addEventListener("click", (e) => {
-    const tombol = e.target.closest(".eval-tab");
-    if (!tombol) return;
-    const kom = tombol.dataset.eval;
-    if (!kom || kom === state.evalKom) return;
-    state.evalKom = kom;
-    gambarEvaluasi();
-  });
-}
 
 /* ------------------------------------------------------------------ mulai */
 

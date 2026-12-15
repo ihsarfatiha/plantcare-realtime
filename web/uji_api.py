@@ -3,7 +3,7 @@
 
 Yang diuji: registry terpusat, pemilihan model yang dipatok (tidak menebak),
 kuantisasi masukan, pembacaan keluaran, kontrak JSON, gerbang ketidakpastian,
-rute evaluasi, batas unggah, dan rute antarmuka.
+batas unggah, dan rute antarmuka.
 """
 import io
 import json
@@ -88,7 +88,6 @@ srv._REGISTRY = {
         "terong": {"bundle": "terong__mobilenetv3large", "arch": "mobilenetv3large",
                    "acc": 0.85, "xai": "gradcam", "nama": "Terong"},
     },
-    "evaluation": {"cabai": [{"file": "tidak_ada.png", "title": "x", "group": "x"}]},
 }
 srv.ARTEFAK = tmp
 srv._TERBAIK = srv.pindai_model()
@@ -180,12 +179,10 @@ r = klien.post("/api/predict", data={"commodity": "cabai"},
                content_type="multipart/form-data")
 cek("tanpa berkas -> 400", r.status_code == 400)
 
-# ---------- evaluasi & antarmuka ----------
+# ---------- antarmuka ----------
 
 r = klien.get("/api/evaluation")
-cek("evaluation 200", r.status_code == 200 and isinstance(r.get_json(), dict))
-cek("evaluation hanya menyajikan berkas yang ada",
-    all(len(v) == 0 for v in r.get_json().values()))
+cek("rute evaluasi sudah dihapus -> 404", r.status_code == 404)
 
 r = klien.get("/")
 cek("halaman utama 200", r.status_code == 200 and b"PlantCare AI" in r.data)
@@ -195,6 +192,8 @@ r = klien.get("/app.js")
 cek("app.js 200", r.status_code == 200 and b"periksaServer" in r.data)
 r = klien.get("/app.py")
 cek("app.py tidak disajikan", r.status_code == 404)
+r = klien.get("/training_assets/cabai_confusion_matrix.png")
+cek("aset evaluasi tidak lagi disajikan", r.status_code == 404)
 r = klien.get("/training_assets/../app.py")
 cek("path traversal ditolak", r.status_code == 404)
 

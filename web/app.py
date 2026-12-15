@@ -104,7 +104,6 @@ REGISTRY_DEFAULT = {
     "xai": {"gradcam": "Grad-CAM", "gradcam++": "Grad-CAM++"},
     "uncertainty": {"min_confidence": 0.5, "max_entropy": 0.85, "min_leaf_ratio": 0.15},
     "commodities": {},
-    "evaluation": {},
 }
 
 
@@ -115,7 +114,6 @@ def _muat_registry() -> dict:
             gabung = dict(REGISTRY_DEFAULT)
             gabung.update(isi)
             gabung.setdefault("commodities", {})
-            gabung.setdefault("evaluation", {})
             return gabung
     except (OSError, ValueError):
         pass
@@ -609,26 +607,6 @@ def daftar_model():
     })
 
 
-@app.get("/api/evaluation")
-def daftar_evaluasi():
-    """Daftar aset evaluasi yang tersedia untuk halaman Evaluasi Model."""
-    hasil: dict[str, list] = {}
-    for kom, item in (_REGISTRY.get("evaluation") or {}).items():
-        bersih = []
-        for entri in item:
-            nama = str(entri.get("file", ""))
-            if not nama.endswith(".png"):
-                continue
-            if (BASE / "training_assets" / nama).is_file():
-                bersih.append({
-                    "file": nama,
-                    "title": entri.get("title", nama),
-                    "group": entri.get("group", "Lainnya"),
-                })
-        hasil[kom] = bersih
-    return jsonify(hasil)
-
-
 # --------------------------------------------------------------------------
 # umpan balik "hasil kurang tepat"
 #
@@ -780,11 +758,6 @@ def beranda():
 def berkas_statika(nama: str):
     if nama in {"styles.css", "app.js"}:
         return send_from_directory(BASE, nama)
-    if nama.startswith("training_assets/"):
-        berkas = nama.split("/", 1)[1]
-        if "/" in berkas or "\\" in berkas or not berkas.endswith(".png"):
-            return jsonify({"error": "tidak ditemukan"}), 404
-        return send_from_directory(BASE / "training_assets", berkas)
     if nama.startswith("assets/"):
         # hanya berkas gambar di satu tingkat folder, tanpa subfolder
         berkas = nama.split("/", 1)[1]

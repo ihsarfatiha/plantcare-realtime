@@ -86,38 +86,5 @@
       ],
       "garis_kelas": "Alternaria Leaf Spot · Cercospora Leaf Spot · Downy mildew · Healthy · Phomopsis Blight · Powdery mildew"
     }
-  },
-  "evaluation": {
-    "cabai": [
-      { "file": "cabai_confusion_matrix.png", "title": "Confusion matrix 6 kelas", "group": "Kinerja" },
-      { "file": "cabai_efisiensi.png", "title": "Efisiensi model", "group": "Kinerja" },
-      { "file": "cabai_kurva_pelatihan.png", "title": "Kurva pelatihan", "group": "Pelatihan" },
-      { "file": "cabai_pembagian_data.png", "title": "Pembagian data", "group": "Data" },
-      { "file": "cabai_distribusi_kelas.png", "title": "Distribusi kelas", "group": "Data" },
-      { "file": "cabai_contoh_kelas.png", "title": "Contoh citra per kelas", "group": "Data" },
-      { "file": "cabai_gradcam.png", "title": "Galeri Grad-CAM / Grad-CAM++", "group": "XAI" },
-      { "file": "cabai_gradcam_kesalahan.png", "title": "XAI pada prediksi salah", "group": "XAI" },
-      { "file": "cabai_xai_kuantitatif.png", "title": "Metrik XAI kuantitatif", "group": "XAI" }
-    ],
-    "kentang": [
-      { "file": "kentang_cm_agregat.png", "title": "Confusion matrix agregat", "group": "Kinerja" },
-      { "file": "kentang_metrik_5fold.png", "title": "Metrik 5-fold", "group": "Kinerja" },
-      { "file": "kentang_per_kelas.png", "title": "Metrik per kelas", "group": "Kinerja" },
-      { "file": "kentang_efisiensi.png", "title": "Efisiensi model", "group": "Kinerja" },
-      { "file": "kentang_cm_mv3_fold1.png", "title": "Confusion matrix MobileNetV3 fold 1", "group": "Kinerja" },
-      { "file": "kentang_cm_eff_fold2.png", "title": "Confusion matrix EfficientNetV2 fold 2", "group": "Kinerja" },
-      { "file": "kentang_kurva_mv3_fold1.png", "title": "Kurva MobileNetV3 fold 1", "group": "Pelatihan" },
-      { "file": "kentang_kurva_eff_fold2.png", "title": "Kurva EfficientNetV2 fold 2", "group": "Pelatihan" },
-      { "file": "kentang_eda_distribusi.png", "title": "Distribusi data", "group": "Data" },
-      { "file": "kentang_sampel_uji.png", "title": "Sampel uji", "group": "Data" },
-      { "file": "kentang_gradcam.png", "title": "Galeri Grad-CAM", "group": "XAI" }
-    ],
-    "terong": [
-      { "file": "terong_cm_mv3_fold2.png", "title": "Confusion matrix MobileNetV3 fold 2", "group": "Kinerja" },
-      { "file": "terong_cm_eff_fold3.png", "title": "Confusion matrix EfficientNetV2 fold 3", "group": "Kinerja" },
-      { "file": "terong_kurva_mv3_fold2.png", "title": "Kurva MobileNetV3 fold 2", "group": "Pelatihan" },
-      { "file": "terong_kurva_eff_fold3.png", "title": "Kurva EfficientNetV2 fold 3", "group": "Pelatihan" },
-      { "file": "terong_gradcam_fold2.png", "title": "Galeri Grad-CAM++", "group": "XAI" }
-    ]
   }
 }
