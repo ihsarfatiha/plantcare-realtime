@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PlantCare AI — Klasifikasi penyakit daun</title>
 <meta name="description" content="Klasifikasi penyakit daun cabai, terong, dan kentang berbasis deep learning.">
+<meta name="theme-color" content="#faf8ff">
+<script>
+  (() => {
+    try {
+      const simpan = localStorage.getItem("plantcare.tema");
+      const gelap = simpan ? simpan === "gelap" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = gelap ? "dark" : "light";
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", gelap ? "#0b120e" : "#faf8ff");
+    } catch (_) {}
+  })();
+</script>
 <link rel="icon" type="image/png" href="assets/logo_plant.png">
 <link rel="apple-touch-icon" href="assets/logo_plant.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,6 +52,12 @@
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M13.8 3.5H7.2a1.7 1.7 0 0 0-1.7 1.7v13.6a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7V8.2Z"/><path d="M13.8 3.5v4.7h4.7"/></symbol>
   <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><path d="M4 12h16"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.2 1-1.2 1.8"/><path d="M12 16.6h.01"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.2"/><path d="m4.5 7.2 7.5 5.5 7.5-5.5"/></symbol>
+<symbol id="i-message" viewBox="0 0 24 24"><path d="M20 11.8a8 8 0 0 1-11.7 7.1L4 20l1.1-4.1A8 8 0 1 1 20 11.8Z"/><path d="M8.5 11.5h7M8.5 8.8h4.5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
 </svg>
 
 <div class="shell">
@@ -63,6 +81,7 @@
       <p class="nav-label nav-label-inside">Informasi</p>
       <a href="#/panduan" data-nav="panduan"><svg><use href="#i-book"></use></svg><span>Panduan</span></a>
       <a href="#/batasan" data-nav="batasan"><svg><use href="#i-shield"></use></svg><span>Batasan Model</span></a>
+      <a href="#/bantuan" data-nav="bantuan"><svg><use href="#i-help"></use></svg><span>Bantuan</span></a>
       <a href="#/riwayat" data-nav="riwayat"><svg><use href="#i-history"></use></svg><span>Riwayat</span></a>
     </nav>
 
@@ -74,7 +93,6 @@
           <span id="engineText">menghubungi server lokal…</span>
         </div>
       </div>
-      <p class="sidebar-note">MobileNetV3 &amp; EfficientNetV2 B0<br>TensorFlow Lite</p>
     </div>
   </aside>
 
@@ -92,6 +110,10 @@
       </div>
 
       <div class="topbar-right">
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" title="Mode gelap" aria-pressed="false">
+          <svg class="theme-icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+          <svg class="theme-icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+        </button>
         <span class="chip chip-soft">
           <svg><use href="#i-flask"></use></svg>
           <span>Capstone 2026</span>
@@ -107,7 +129,7 @@
         <div class="page-head">
           <div>
             <p class="kicker"><span id="todayLabel">—</span> · Sistem klasifikasi terpadu</p>
-            <h1>Pantau kesehatan daun,<br class="only-wide"> tiga komoditas.</h1>
+            <h1>Pantau kesehatan daun, tiga komoditas.</h1>
             <p class="page-sub">
               Unggah satu foto daun cabai, terong, atau kentang. Hasil berisi probabilitas
               setiap kelas dan peta Grad-CAM++.
@@ -269,7 +291,7 @@
 
           <div class="panel-foot">
             <svg><use href="#i-shield"></use></svg>
-            <span>Riwayat tidak meninggalkan peramban ini. Ekspor CSV/JSON membuat berkas lokal berisi waktu, kelas, keyakinan, dan model — tanpa foto.</span>
+            <span>Riwayat tidak meninggalkan peramban ini. Ekspor CSV/JSON membuat berkas lokal berisi waktu, kelas, keyakinan, dan model.</span>
           </div>
         </div>
       </section>
@@ -511,7 +533,7 @@
         <div class="page-head">
           <div>
             <p class="kicker kicker-green">Panduan</p>
-            <h1>Tiga langkah,<br class="only-wide"> satu foto.</h1>
+            <h1>Tiga langkah, satu foto.</h1>
             <p class="page-sub">Alur yang dipakai model dan hal yang perlu Anda siapkan sebelum memotret.</p>
           </div>
         </div>
@@ -559,7 +581,7 @@
         <div class="page-head">
           <div>
             <p class="kicker kicker-green">Batasan model</p>
-            <h1>Yang perlu diketahui<br class="only-wide"> sebelum percaya.</h1>
+            <h1>Yang perlu diketahui sebelum percaya.</h1>
             <p class="page-sub">
               Model ini diuji pada dataset yang terbatas. Angka akurasi dilaporkan bersama
               interval kepercayaan, dan penurunan performa pada foto lapangan ikut dicatat.
@@ -600,13 +622,219 @@
         </div>
       </section>
 
+      <!-- ================= BANTUAN ================= -->
+      <section class="view" data-view="bantuan" hidden>
+        <div class="page-head">
+          <div>
+            <p class="kicker kicker-green">Bantuan</p>
+            <h1>Tanyakan, bandingkan, atau kirim pesan.</h1>
+            <p class="page-sub">
+              Temukan jawaban cepat, ajukan banding atas hasil klasifikasi, atau kirim pesan
+              kepada tim PlantCare AI.
+            </p>
+          </div>
+        </div>
+
+        <div class="help-layout">
+          <div class="help-main">
+
+            <section class="card help-card" aria-labelledby="faqTitle">
+              <div class="help-head">
+                <span class="stat-icon"><svg><use href="#i-help"></use></svg></span>
+                <div>
+                  <h2 id="faqTitle">Pertanyaan yang sering diajukan</h2>
+                  <p>Jawaban singkat sebelum menghubungi tim.</p>
+                </div>
+              </div>
+
+              <div class="faq-list">
+                <details class="faq-item" open>
+                  <summary>
+                    <span>Apakah hasil klasifikasi bisa dijadikan diagnosis resmi?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Belum. Hasil model adalah bantuan penyaringan awal, bukan diagnosis final. Konfirmasi gejala dengan penyuluh pertanian sebelum mengambil tindakan pengendalian.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Foto seperti apa yang memberi hasil terbaik?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Satu daun memenuhi 70–90% bingkai, latar polos, cahaya merata, dan tanpa filter. Hindari bayangan tajam, zoom digital, serta latar bertekstur seperti tanah atau keranjang panen.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Mengapa keyakinan model rendah?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Keyakinan rendah biasanya muncul saat gejala samar, foto gelap atau blur, latar ramai, atau komoditas yang dipilih tidak sesuai. Ambil ulang foto dengan satu daun dan cahaya yang cukup sebelum menyimpulkan apa pun.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Apakah foto saya disimpan?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Foto digunakan untuk proses klasifikasi. Riwayat di peramban ini hanya menyimpan metadata hasil seperti waktu, kelas, keyakinan, dan nama model — bukan berkas foto.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Apakah model bisa mengenali hama atau kekurangan hara?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Tidak. Model hanya dilatih pada kelas penyakit daun untuk cabai, kentang, dan terong. Hama, defisiensi hara, kerusakan pestisida, dan infeksi campuran berada di luar cakupan model. Lihat halaman <a href="#/batasan">Batasan Model</a> untuk rinciannya.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Bagaimana cara mengajukan banding?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Gunakan formulir <a href="#/bantuan/banding">Ajukan banding</a> di bawah. Sertakan komoditas, kelas hasil model, kelas yang Anda anggap benar, dan ciri gejala yang terlihat agar peninjauan lebih mudah.</p>
+                  </div>
+                </details>
+              </div>
+            </section>
+
+            <section class="card help-card" id="banding" aria-labelledby="bandingTitle">
+              <div class="help-head">
+                <span class="stat-icon"><svg><use href="#i-alert"></use></svg></span>
+                <div>
+                  <h2 id="bandingTitle">Ajukan banding hasil</h2>
+                  <p>Beri tahu kami jika kelas hasil model terasa keliru.</p>
+                </div>
+              </div>
+
+              <form class="help-form" id="formBanding" novalidate>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="bandingNama">Nama <span>(opsional)</span></label>
+                    <input id="bandingNama" name="nama" type="text" maxlength="80" autocomplete="name" placeholder="Nama Anda">
+                  </div>
+                  <div class="form-field">
+                    <label for="bandingKomoditas">Komoditas</label>
+                    <select id="bandingKomoditas" name="komoditas" required>
+                      <option value="">Pilih komoditas…</option>
+                      <option value="Cabai">Cabai</option>
+                      <option value="Kentang">Kentang</option>
+                      <option value="Terong">Terong</option>
+                      <option value="Tidak yakin">Tidak yakin</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label for="bandingHasil">Kelas hasil model</label>
+                    <input id="bandingHasil" name="kelasHasil" type="text" maxlength="120" required placeholder="Contoh: Bercak Daun Cercospora">
+                  </div>
+                  <div class="form-field">
+                    <label for="bandingBenar">Kelas yang Anda anggap benar</label>
+                    <input id="bandingBenar" name="kelasBenar" type="text" maxlength="120" required placeholder="Contoh: Daun Sehat">
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label for="bandingAlasan">Ciri gejala dan alasan banding</label>
+                  <textarea id="bandingAlasan" name="pesan" maxlength="500" required placeholder="Jelaskan warna bercak, letak gejala, kondisi daun, dan hal lain yang mendukung."></textarea>
+                  <span class="form-hint" id="hitungBandingAlasan">0/500</span>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-primary" type="submit">
+                    <svg><use href="#i-message"></use></svg>
+                    <span>Kirim banding</span>
+                  </button>
+                  <span class="form-status" id="statusBanding" role="status" aria-live="polite"></span>
+                </div>
+              </form>
+            </section>
+
+            <section class="card help-card" id="pesan" aria-labelledby="pesanTitle">
+              <div class="help-head">
+                <span class="stat-icon"><svg><use href="#i-mail"></use></svg></span>
+                <div>
+                  <h2 id="pesanTitle">Kirim pesan</h2>
+                  <p>Pertanyaan umum, kendala teknis, atau kerja sama.</p>
+                </div>
+              </div>
+
+              <form class="help-form" id="formPesan" novalidate>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="pesanNama">Nama <span>(opsional)</span></label>
+                    <input id="pesanNama" name="nama" type="text" maxlength="80" autocomplete="name" placeholder="Nama Anda">
+                  </div>
+                  <div class="form-field">
+                    <label for="pesanEmail">Email <span>(opsional)</span></label>
+                    <input id="pesanEmail" name="email" type="email" maxlength="120" autocomplete="email" placeholder="nama@contoh.com">
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label for="pesanTopik">Topik</label>
+                  <select id="pesanTopik" name="topik" required>
+                    <option value="">Pilih topik…</option>
+                    <option value="Pertanyaan umum">Pertanyaan umum</option>
+                    <option value="Kendala teknis">Kendala teknis</option>
+                    <option value="Kerja sama">Kerja sama</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="pesanIsi">Pesan</label>
+                  <textarea id="pesanIsi" name="pesan" maxlength="500" required placeholder="Tuliskan pertanyaan atau pesan Anda."></textarea>
+                  <span class="form-hint" id="hitungPesanIsi">0/500</span>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-primary" type="submit">
+                    <svg><use href="#i-mail"></use></svg>
+                    <span>Kirim pesan</span>
+                  </button>
+                  <span class="form-status" id="statusPesan" role="status" aria-live="polite"></span>
+                </div>
+              </form>
+            </section>
+          </div>
+
+          <aside class="help-side" aria-label="Panduan singkat bantuan">
+            <div class="card help-side-card">
+              <h2>Sebelum mengirim</h2>
+              <ul class="help-tips">
+                <li>Sertakan komoditas dan kelas yang tampil pada hasil.</li>
+                <li>Sebutkan ciri gejala yang terlihat, bukan hanya nama penyakit.</li>
+                <li>Jangan menulis data pribadi sensitif atau foto orang lain.</li>
+              </ul>
+              <div class="help-links">
+                <a class="btn btn-tonal btn-sm" href="#/panduan"><svg><use href="#i-book"></use></svg><span>Panduan</span></a>
+                <a class="btn btn-ghost btn-sm" href="#/batasan"><svg><use href="#i-shield"></use></svg><span>Batasan model</span></a>
+              </div>
+            </div>
+
+            <div class="card help-side-card">
+              <h2>Catatan tersimpan</h2>
+              <p class="help-draft"><b id="bantuanJumlah">0</b> catatan tersimpan.</p>
+              <button class="btn btn-danger btn-sm" id="bantuanBersihkan" type="button" disabled>
+                <svg><use href="#i-trash"></use></svg>
+                <span>Hapus draf</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
     </main>
 
     <footer class="footer">
       <span>Capstone Teknik Informatika · Universitas Mercu Buana · 2026</span>
-      <span class="footer-note">
-        MobileNetV3 &amp; EfficientNetV2 B0 · TensorFlow Lite
-      </span>
     </footer>
   </div>
 </div>
