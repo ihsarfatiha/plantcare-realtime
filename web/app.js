@@ -436,6 +436,7 @@ function tampilkanRute() {
 
   if (rute.nama === "deteksi") gambarKepalaDeteksi();
   if (rute.nama === "riwayat") gambarHalamanRiwayat();
+  if (window.PlantCareRealtime) window.PlantCareRealtime.sinkronkan(rute.nama, state.crop);
 
   tutupNav();
   window.scrollTo({ top: 0, behavior: "instant" });

@@ -23,6 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="realtime.css">
 </head>
 <body>
 
@@ -523,6 +524,145 @@
 
         </div>
 
+        <!-- ================= DETEKSI REALTIME ================= -->
+        <article class="card panel rt-panel" id="rtPanel" aria-labelledby="rtPanelTitle">
+          <div class="rt-panel-head">
+            <div class="panel-title">
+              <svg><use href="#i-camera"></use></svg>
+              <div>
+                <span class="rt-kicker"><span class="kicker-dot" aria-hidden="true"></span> On-device · kamera</span>
+                <h2 id="rtPanelTitle">Deteksi realtime kamera</h2>
+                <p>Pratinjau penyakit daun langsung di perangkat untuk komoditas yang sedang dipilih. Tidak ada frame yang dikirim sampai Anda menekan analisis detail.</p>
+              </div>
+            </div>
+            <div class="rt-head-tags" aria-label="Status mesin di perangkat">
+              <span class="rt-chip" id="rtWasmChip">WASM siap saat mulai</span>
+              <span class="rt-chip" id="rtModelChip">Model: —</span>
+            </div>
+          </div>
+
+          <div class="rt-grid">
+            <div class="rt-stage-col">
+              <div class="rt-stage" id="rtStage">
+                <video id="rtVideo" playsinline muted autoplay hidden></video>
+                <canvas id="rtWorkCanvas" width="224" height="224" hidden></canvas>
+
+                <div class="rt-reticle" aria-hidden="true">
+                  <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+                </div>
+
+                <div class="rt-stage-top">
+                  <span class="rt-pill" id="rtLivePill"><i class="dot"></i><span>Kamera nonaktif</span></span>
+                  <span class="rt-pill rt-fps" id="rtFpsPill">— fps</span>
+                </div>
+
+                <div class="rt-warning" id="rtWarning" hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+                  <span id="rtWarningText">Kualitas frame perlu diperbaiki.</span>
+                </div>
+
+                <div class="rt-empty" id="rtEmpty">
+                  <span class="rt-empty-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>
+                  </span>
+                  <strong>Kamera belum aktif</strong>
+                  <p>Tekan <b>Mulai kamera</b>, lalu arahkan satu daun ke dalam bingkai. Model berjalan langsung di perangkat.</p>
+                </div>
+
+                <div class="rt-stage-bottom">
+                  <div class="rt-readout">
+                    <span class="rt-kicker-live">Prediksi saat ini</span>
+                    <strong id="rtLabel">Menunggu kamera</strong>
+                    <span class="rt-meta" id="rtMeta">Mulai kamera untuk membaca daun.</span>
+                  </div>
+                  <div class="rt-conf">
+                    <span class="rt-conf-value" id="rtConf">—</span>
+                    <div class="rt-conf-track"><i id="rtConfBar" style="width:0%"></i></div>
+                    <small id="rtStable">—</small>
+                  </div>
+                </div>
+
+                <div class="rt-loading" id="rtLoading" hidden>
+                  <span class="rt-spinner" aria-hidden="true"></span>
+                  <p id="rtLoadingText">Memuat model realtime…</p>
+                </div>
+              </div>
+
+              <div class="rt-controls">
+                <button type="button" id="rtStart" class="btn btn-primary">
+                  <svg aria-hidden="true"><use href="#i-camera"></use></svg><span>Mulai kamera</span>
+                </button>
+                <button type="button" id="rtStop" class="btn btn-ghost" hidden>
+                  <svg aria-hidden="true"><use href="#i-close"></use></svg><span>Hentikan</span>
+                </button>
+                <label class="rt-camera-pick" id="rtCameraPick" hidden>
+                  <span>Kamera</span>
+                  <select id="rtCameraSelect" aria-label="Pilih kamera"></select>
+                </label>
+                <button type="button" id="rtDetail" class="btn btn-tonal" disabled>
+                  <svg aria-hidden="true"><use href="#i-scan"></use></svg><span id="rtDetailText">Analisis detail · Grad-CAM++</span>
+                </button>
+              </div>
+              <p class="rt-hint">Pratinjau berjalan di perangkat. Analisis detail mengirim satu frame ke server untuk menghitung peta Grad-CAM++ dan menampilkan hasil lengkap.</p>
+            </div>
+
+            <aside class="rt-side" aria-label="Bacaan realtime">
+              <section class="rt-card">
+                <div class="rt-card-head">
+                  <h3>Probabilitas semua kelas</h3>
+                  <span class="rt-tag" id="rtClassCount">—</span>
+                </div>
+                <div class="rt-probs" id="rtProbs">
+                  <p class="rt-placeholder">Mulai kamera untuk melihat peluang tiap kelas.</p>
+                </div>
+              </section>
+
+              <section class="rt-card">
+                <div class="rt-card-head">
+                  <h3>Kualitas frame</h3>
+                  <span class="rt-tag" id="rtQualityTag">—</span>
+                </div>
+                <div class="rt-quality" id="rtQualityRows"></div>
+                <p class="rt-note">Diperiksa tiap frame: area daun, ketajaman, dan rentang cahaya. Frame bermasalah tidak dikunci menjadi label.</p>
+              </section>
+
+              <section class="rt-card">
+                <div class="rt-card-head">
+                  <h3>Kinerja</h3>
+                  <span class="rt-tag" id="rtBackendTag">WASM · CPU</span>
+                </div>
+                <dl class="rt-perf">
+                  <div><dt>Model pratinjau</dt><dd id="rtPerfModel">—</dd></div>
+                  <div><dt>Ukuran input</dt><dd>224 × 224 px</dd></div>
+                  <div><dt>Inferensi</dt><dd id="rtPerfLatency">—</dd></div>
+                  <div><dt>Frame rate</dt><dd id="rtPerfFps">—</dd></div>
+                  <div><dt>Thread WASM</dt><dd id="rtPerfThreads">—</dd></div>
+                  <div><dt>Kamera</dt><dd id="rtPerfCamera">—</dd></div>
+                </dl>
+                <label class="rt-fps-control" for="rtFpsSelect">
+                  <span>Target frame rate</span>
+                  <select id="rtFpsSelect">
+                    <option value="10">10 fps</option>
+                    <option value="15" selected>15 fps</option>
+                    <option value="24">24 fps</option>
+                    <option value="30">30 fps</option>
+                  </select>
+                </label>
+                <p class="rt-note">Multi-thread aktif bila halaman terisolasi; jika tidak, WASM tetap berjalan satu thread. Turunkan target fps untuk menghemat baterai.</p>
+              </section>
+
+              <section class="rt-card">
+                <div class="rt-card-head">
+                  <h3>Riwayat sesi</h3>
+                  <span class="rt-tag" id="rtHistoryTag">kosong</span>
+                </div>
+                <ul class="rt-session-list" id="rtHistoryList"></ul>
+                <button type="button" class="btn btn-ghost btn-sm" id="rtClearSession" hidden>Kosongkan riwayat sesi</button>
+              </section>
+            </aside>
+          </div>
+        </article>
+
       </section>
 
       <!-- ================= PANDUAN ================= -->
@@ -874,6 +1014,43 @@
   </div>
 </div>
 
+<!-- ================= DETAIL REALTIME (XAI) ================= -->
+<dialog class="rt-dialog" id="rtDetailDialog" aria-labelledby="rtDetailTitle">
+  <div class="rt-dialog-head">
+    <div>
+      <p class="rt-dialog-kicker">Analisis detail</p>
+      <h2 id="rtDetailTitle">—</h2>
+    </div>
+    <button class="icon-btn" id="rtDetailClose" type="button" aria-label="Tutup analisis detail">
+      <svg><use href="#i-close"></use></svg>
+    </button>
+  </div>
+  <div class="rt-dialog-body">
+    <div class="rt-detail-visual">
+      <figure>
+        <img id="rtDetailCam" alt="Peta XAI pada frame yang dianalisis">
+        <figcaption id="rtDetailCamCap">Peta XAI</figcaption>
+      </figure>
+      <figure>
+        <img id="rtDetailOriginal" alt="Frame asli yang dianalisis">
+        <figcaption>Frame asli</figcaption>
+      </figure>
+    </div>
+    <div class="rt-detail-info">
+      <p class="rt-detail-label" id="rtDetailLabel">—</p>
+      <p class="rt-detail-latin" id="rtDetailLatin"></p>
+      <div class="rt-detail-conf">
+        <span id="rtDetailConf">—</span>
+        <div class="rt-detail-track"><i id="rtDetailConfBar" style="width:0%"></i></div>
+      </div>
+      <div class="rt-detail-probs" id="rtDetailProbs"></div>
+      <p class="rt-detail-meta" id="rtDetailMeta"></p>
+      <p class="rt-detail-note" id="rtDetailNote" hidden></p>
+    </div>
+  </div>
+</dialog>
+
+<script src="realtime.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

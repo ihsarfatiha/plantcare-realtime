@@ -771,6 +771,37 @@ def tidak_ditemukan(_):
 # berkas antarmuka (allowlist, tanpa menyajikan kode sumber)
 # --------------------------------------------------------------------------
 
+# Aset pratinjau realtime di perangkat (TF.js/TFLite WASM + model WebAssembly).
+VENDOR_REALTIME = {
+    "tf.min.js": "text/javascript",
+    "tf-tflite.min.js": "text/javascript",
+    "tflite_web_api_client.js": "text/javascript",
+    "tflite_web_api_cc.js": "text/javascript",
+    "tflite_web_api_cc.wasm": "application/wasm",
+    "tflite_web_api_cc_simd.js": "text/javascript",
+    "tflite_web_api_cc_simd.wasm": "application/wasm",
+    "tflite_web_api_cc_threaded.js": "text/javascript",
+    "tflite_web_api_cc_threaded.wasm": "application/wasm",
+    "tflite_web_api_cc_threaded.worker.js": "text/javascript",
+    "tflite_web_api_cc_simd_threaded.js": "text/javascript",
+    "tflite_web_api_cc_simd_threaded.wasm": "application/wasm",
+    "tflite_web_api_cc_simd_threaded.worker.js": "text/javascript",
+}
+
+MODEL_REALTIME = {
+    "cabai__MobileNetV3-Small": {"model.tflite", "labels.json", "meta.json"},
+    "kentang__EfficientNetV2-B0": {"model.tflite", "labels.json", "meta.json"},
+    "terong__MobileNetV3-Large": {"model.tflite", "labels.json", "meta.json"},
+}
+
+MIME_REALTIME = {
+    ".js": "text/javascript",
+    ".json": "application/json",
+    ".wasm": "application/wasm",
+    ".tflite": "application/octet-stream",
+}
+
+
 @app.get("/")
 def beranda():
     return send_from_directory(BASE, "index.html")
@@ -778,7 +809,7 @@ def beranda():
 
 @app.get("/<path:nama>")
 def berkas_statika(nama: str):
-    if nama in {"styles.css", "app.js"}:
+    if nama in {"styles.css", "app.js", "realtime.css", "realtime.js"}:
         return send_from_directory(BASE, nama)
     if nama.startswith("assets/"):
         # hanya berkas gambar di satu tingkat folder, tanpa subfolder
@@ -789,6 +820,26 @@ def berkas_statika(nama: str):
         resp = send_from_directory(BASE / "assets", berkas)
         # gambar jarang berubah: izinkan cache peramban agar tidak diunduh ulang
         resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+    if nama.startswith("vendor/"):
+        # allowlist eksplisit agar hanya paket runtime realtime yang tersaji
+        berkas = nama.split("/", 1)[1]
+        mime = VENDOR_REALTIME.get(berkas)
+        if not mime or "/" in berkas or "\\" in berkas:
+            return jsonify({"error": "tidak ditemukan"}), 404
+        resp = send_from_directory(BASE / "vendor", berkas, mimetype=mime)
+        resp.headers["Cache-Control"] = "public, max-age=3600"
+        return resp
+    if nama.startswith("models/"):
+        bagian = nama.split("/")
+        if len(bagian) != 3:
+            return jsonify({"error": "tidak ditemukan"}), 404
+        _, bundel, berkas = bagian
+        if berkas not in MODEL_REALTIME.get(bundel, set()):
+            return jsonify({"error": "tidak ditemukan"}), 404
+        mime = MIME_REALTIME.get(Path(berkas).suffix.lower(), "application/octet-stream")
+        resp = send_from_directory(BASE / "models" / bundel, berkas, mimetype=mime)
+        resp.headers["Cache-Control"] = "public, max-age=3600"
         return resp
     return jsonify({"error": "tidak ditemukan"}), 404
 
