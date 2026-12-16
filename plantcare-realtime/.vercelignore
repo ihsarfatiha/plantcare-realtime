@@ -1,0 +1,7 @@
+# Hanya berkas antarmuka statis yang perlu diunggah ke Vercel.
+__pycache__/
+serve.py
+README.md
+package.json
+package-lock.json
+.gitignore

@@ -345,7 +345,7 @@ function simpanRiwayat() {
 function thumbDariPreview() {
   const img = el.preview;
   if (!img || img.hidden || !img.naturalWidth) return "";
-  const sisi = 160;
+  const sisi = 320;
   const kanvas = document.createElement("canvas");
   kanvas.width = sisi;
   kanvas.height = sisi;
@@ -523,7 +523,11 @@ function setMode(mode, models = {}) {
 
 /* --------------------------------------------------------------- dashboard */
 
-const IKON = { cabai: "#i-leaf", kentang: "#i-potato", terong: "#i-eggplant" };
+const IKON = { cabai: "ikon-cabai", kentang: "ikon-kentang", terong: "ikon-terong", daun: "ikon-daun" };
+
+function svgIkon(crop) {
+  return `<svg class="${IKON[crop] || IKON.daun}" aria-hidden="true"></svg>`;
+}
 
 function gambarDashboard() {
   el.todayLabel.textContent = new Intl.DateTimeFormat("id-ID", {
@@ -572,7 +576,7 @@ function itemRiwayatHTML(r, lengkap = false) {
     : (r.metode ? labelMetode(r.metode) : "XAI");
   const isiThumb = r.thumb
     ? `<img src="${r.thumb}" alt="Foto pemindaian ${aman(info.nama)}" loading="lazy">`
-    : `<svg><use href="${IKON[r.crop] || "#i-leaf"}"></use></svg>`;
+    : svgIkon(r.crop);
   const hapus = lengkap
     ? `<button class="history-del" type="button" data-history-del="${aman(id)}" aria-label="Hapus entri ${aman(r.label)}" title="Hapus entri"><svg><use href="#i-trash"></use></svg></button>`
     : "";
@@ -658,9 +662,10 @@ function bukaDetailRiwayat(id) {
   el.historyModalTitle.textContent = r.label;
   el.historyDetailLatin.textContent = r.latin || info.latin || "";
   el.historyDetailScore.textContent = `${angka(persen)}%`;
+  el.historyDetailMedia.classList.toggle("has-thumb", !!r.thumb);
   el.historyDetailMedia.innerHTML = r.thumb
     ? `<img src="${r.thumb}" alt="Foto pemindaian ${aman(r.label)}">`
-    : `<svg><use href="${IKON[r.crop] || "#i-leaf"}"></use></svg>`;
+    : svgIkon(r.crop);
 
   const baris = [
     ["Waktu", waktuLengkap(r.t)],
@@ -2027,9 +2032,59 @@ function pasangRipple() {
   });
 }
 
+/* -------------------------------------------------------- sorotan kursor */
+
+function pasangSorotan() {
+  if (typeof window.matchMedia !== "function") return;
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const sasaran = ".stat, .module, .help-card";
+  let antre = null;
+  let bingkai = 0;
+
+  const gambar = () => {
+    bingkai = 0;
+    if (!antre) return;
+    const kotak = antre.kartu.getBoundingClientRect();
+    antre.kartu.style.setProperty("--mx", `${antre.x - kotak.left}px`);
+    antre.kartu.style.setProperty("--my", `${antre.y - kotak.top}px`);
+  };
+
+  document.addEventListener("pointermove", (e) => {
+    const kartu = e.target instanceof Element ? e.target.closest(sasaran) : null;
+    if (!kartu) return;
+    antre = { kartu, x: e.clientX, y: e.clientY };
+    if (!bingkai) bingkai = requestAnimationFrame(gambar);
+  }, { passive: true });
+}
+
+/* ------------------------------------------------- topbar saat digulir */
+
+function pasangTopbarGulir() {
+  const topbar = document.querySelector(".topbar");
+  if (!topbar) return;
+
+  let menunggu = false;
+  const perbarui = () => {
+    menunggu = false;
+    topbar.classList.toggle("is-scrolled", window.scrollY > 6);
+  };
+
+  window.addEventListener("scroll", () => {
+    if (menunggu) return;
+    menunggu = true;
+    requestAnimationFrame(perbarui);
+  }, { passive: true });
+
+  perbarui();
+}
+
 /* ------------------------------------------------------------------ mulai */
 
 pasangRipple();
+pasangSorotan();
+pasangTopbarGulir();
 pasangBantuan();
 pasangTema();
 gambarDashboard();
