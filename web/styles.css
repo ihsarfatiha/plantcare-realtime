@@ -1748,6 +1748,7 @@ main { padding: 24px 24px 44px; flex: 1; }
 .step-card p { font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
 
 .prose-card { padding: 20px 22px; }
+.prose-card + .prose-card { margin-top: 14px; }
 .prose-card h2 {
   font-family: var(--font-head);
   font-size: 18px;

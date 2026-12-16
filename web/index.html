@@ -670,8 +670,8 @@
         <div class="page-head">
           <div>
             <p class="kicker kicker-green">Panduan</p>
-            <h1>Tiga langkah, satu foto.</h1>
-            <p class="page-sub">Alur yang dipakai model dan hal yang perlu Anda siapkan sebelum memotret.</p>
+            <h1>Tiga langkah, satu daun.</h1>
+            <p class="page-sub">Alur pemindaian lewat foto maupun kamera realtime, dan hal yang perlu Anda siapkan sebelum memotret.</p>
           </div>
         </div>
 
@@ -679,22 +679,40 @@
           <li class="card step-card">
             <span class="step-num">01</span>
             <span class="stat-icon"><svg><use href="#i-camera"></use></svg></span>
-            <h2>Ambil foto</h2>
-            <p>Fokus pada satu daun, penuhi bingkai, hindari bayangan tajam dan latar yang ramai. Foto dari jarak 20–30 cm dengan cahaya siang tidak langsung.</p>
+            <h2>Ambil foto atau pakai kamera</h2>
+            <p>Unggah satu foto daun, atau tekan <b>Mulai kamera</b> di panel deteksi realtime untuk memindai langsung dari perangkat. Keduanya paling akurat saat satu daun memenuhi bingkai.</p>
           </li>
           <li class="card step-card">
             <span class="step-num">02</span>
             <span class="stat-icon"><svg><use href="#i-flask"></use></svg></span>
             <h2>Pilih komoditas</h2>
-            <p>Model cabai, terong, dan kentang dilatih terpisah karena daftar kelas dan bentuk gejalanya berbeda. Memilih komoditas yang salah membuat hasil tidak berarti.</p>
+            <p>Model cabai, terong, dan kentang dilatih terpisah karena daftar kelas dan bentuk gejalanya berbeda. Memilih komoditas yang salah membuat hasil tidak berarti, baik pada unggah foto maupun kamera.</p>
           </li>
           <li class="card step-card">
             <span class="step-num">03</span>
             <span class="stat-icon"><svg><use href="#i-chart"></use></svg></span>
             <h2>Baca hasil</h2>
-            <p>Probabilitas setiap kelas dan peta Grad-CAM++ ditampilkan.</p>
+            <p>Probabilitas setiap kelas dan peta Grad-CAM++ ditampilkan. Pada mode kamera, label baru dikunci setelah keyakinan dan kualitas frame mencukupi; jika belum, label ditahan sebagai “Belum yakin”.</p>
           </li>
         </ol>
+
+        <div class="card prose-card">
+          <h2>Memakai kamera realtime</h2>
+          <div class="prose-cols">
+            <ul>
+              <li>Buka halaman Cabai, Kentang, atau Terong, lalu gulir ke panel <b>Deteksi realtime kamera</b> di bawah analisis gambar.</li>
+              <li>Tekan <b>Mulai kamera</b> dan izinkan akses kamera. Pustaka inferensi dan model komoditas diunduh saat pertama kali mulai.</li>
+              <li>Arahkan satu daun memenuhi bingkai. Label mengunci setelah beberapa frame lolos pemeriksaan area daun, ketajaman, dan cahaya serta keyakinannya cukup.</li>
+              <li>Tekan <b>Analisis detail · Grad-CAM++</b> untuk mengirim satu frame ke server dan membuka peta Grad-CAM++ beserta seluruh probabilitas.</li>
+            </ul>
+            <ul>
+              <li>Pratinjau diproses sepenuhnya di perangkat lewat TensorFlow.js dan TFLite WebAssembly; tidak ada frame yang dikirim sampai Anda menekan analisis detail.</li>
+              <li>Kamera memerlukan koneksi aman (HTTPS atau localhost) dan izin kamera dari peramban. Kamera virtual atau inframerah bisa diganti lewat menu <b>Kamera</b> di panel.</li>
+              <li>Jika muncul <b>Belum yakin</b>, ikuti alasan di bawah label: keyakinan rendah, dua kelas berdekatan, daun terlalu sedikit, buram, gelap, atau terlalu banyak pantulan.</li>
+              <li>Turunkan <b>Target frame rate</b> di kartu Kinerja bila perangkat panas atau baterai cepat habis. Riwayat sesi (maks. 8 hasil) hanya tersimpan selama halaman terbuka.</li>
+            </ul>
+          </div>
+        </div>
 
         <div class="card prose-card">
           <h2>Menyiapkan foto yang baik</h2>
@@ -721,7 +739,8 @@
             <h1>Yang perlu diketahui sebelum percaya.</h1>
             <p class="page-sub">
               Model ini diuji pada dataset yang terbatas. Angka akurasi dilaporkan bersama
-              interval kepercayaan, dan penurunan performa pada foto lapangan ikut dicatat.
+              interval kepercayaan, penurunan performa di lapangan, dan batas pratinjau
+              kamera realtime ikut dicatat.
             </p>
           </div>
         </div>
@@ -742,6 +761,21 @@
             <h2>Bukan pengganti diagnosis</h2>
             <p>Model tidak mengenali hama, defisiensi hara, kerusakan pestisida, atau infeksi campuran. Gunakan sebagai penyaring awal, bukan keputusan akhir.</p>
           </article>
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-camera"></use></svg></span>
+            <h2>Pratinjau kamera masih sementara</h2>
+            <p>Label pada panel realtime hanya penyaring cepat dari frame video. Frame dengan area daun sedikit, buram, gelap, atau terlalu banyak pantulan tidak dikunci menjadi label; keyakinan di bawah 55% ditahan sebagai “Belum yakin”.</p>
+          </article>
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-scan"></use></svg></span>
+            <h2>Kecepatan mengikuti perangkat</h2>
+            <p>Inferensi realtime berjalan di CPU peramban lewat WebAssembly. Tanpa isolasi origin, WASM berjalan satu thread sehingga latensi dan frame rate bergantung pada kemampuan perangkat; turunkan target fps bila perangkat panas.</p>
+          </article>
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-spark"></use></svg></span>
+            <h2>Hasil kamera bisa berbeda</h2>
+            <p>Pratinjau memakai frame video yang dirata-rata dari beberapa cuplikan dengan kalibrasi suhu, sedangkan analisis detail dan unggah foto memakai satu citra. Probabilitas keduanya bisa berbeda tipis untuk daun yang sama.</p>
+          </article>
         </div>
 
         <div class="card prose-card">
@@ -756,6 +790,12 @@
             Karena itu antarmuka ini tidak menampilkan klaim “akurasi produksi”. Yang ditampilkan
             adalah hasil satu citra, seluruh probabilitas kelas, dan peringatan saat keyakinan rendah.
           </p>
+          <p>
+            Mode kamera realtime memakai bundel TFLite yang sama, tetapi label pratinjaunya melewati
+            pemeriksaan kualitas frame, rata-rata beberapa frame, dan kalibrasi keyakinan sebelum
+            dikunci. Hasil pratinjau bukan tambahan angka akurasi dan tetap perlu diverifikasi lewat
+            analisis detail atau foto yang jelas.
+          </p>
         </div>
       </section>
 
@@ -766,8 +806,8 @@
             <p class="kicker kicker-green">Bantuan</p>
             <h1>Tanyakan, bandingkan, atau kirim pesan.</h1>
             <p class="page-sub">
-              Temukan jawaban cepat, ajukan banding atas hasil klasifikasi, atau kirim pesan
-              kepada tim PlantCare AI.
+              Temukan jawaban cepat seputar analisis foto dan kamera realtime, ajukan banding atas
+              hasil klasifikasi, atau kirim pesan kepada tim PlantCare AI.
             </p>
           </div>
         </div>
@@ -801,7 +841,47 @@
                     <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
                   </summary>
                   <div class="faq-answer">
-                    <p>Satu daun memenuhi 70–90% bingkai, latar polos, cahaya merata, dan tanpa filter. Hindari bayangan tajam, zoom digital, serta latar bertekstur seperti tanah atau keranjang panen.</p>
+                    <p>Satu daun memenuhi 70–90% bingkai, latar polos, cahaya merata, dan tanpa filter. Hindari bayangan tajam, zoom digital, serta latar bertekstur seperti tanah atau keranjang panen. Untuk kamera realtime, jaga kamera tetap stabil dan tunggu label terkunci sebelum menekan analisis detail.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Bagaimana cara memakai kamera realtime?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Buka halaman Cabai, Kentang, atau Terong, lalu gulir ke panel <b>Deteksi realtime kamera</b> di bawah analisis gambar. Tekan <b>Mulai kamera</b>, izinkan akses kamera, dan arahkan satu daun memenuhi bingkai. Pustaka inferensi dan model komoditas diunduh saat pertama kali mulai; setelah itu pratinjau berjalan di perangkat. Tekan <b>Hentikan</b> untuk mematikan kamera.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Apakah video kamera saya dikirim ke server?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Tidak. Selama pratinjau, frame diproses di perangkat memakai TensorFlow.js dan TFLite WebAssembly. Satu frame baru dikirim ke server ketika Anda menekan <b>Analisis detail · Grad-CAM++</b> untuk menghitung peta Grad-CAM++. Riwayat sesi di panel kamera hanya tersimpan di memori tab dan hilang saat halaman dimuat ulang.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Mengapa label kamera bertuliskan “Belum yakin”?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Pratinjau menahan label jika keyakinan di bawah 55%, dua kelas teratas berdekatan, probabilitas menyebar, atau kualitas frame kurang — area daun sedikit, gambar buram, terlalu gelap, atau terlalu banyak pantulan. Perbaiki posisi daun dan pencahayaan, atau tekan <b>Analisis detail · Grad-CAM++</b> untuk hasil satu frame yang lengkap.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Kamera tidak bisa dimulai, apa yang harus dilakukan?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Pastikan izin kamera diberikan untuk situs ini, halaman dibuka lewat HTTPS atau localhost, dan kamera tidak sedang dipakai aplikasi atau tab lain. Bila perangkat punya beberapa kamera, pilih kamera utama lewat menu <b>Kamera</b> di panel; kamera virtual atau inframerah dapat menghasilkan gambar gelap. Muat ulang halaman bila kamera masih tidak terbaca.</p>
                   </div>
                 </details>
 
@@ -811,7 +891,7 @@
                     <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
                   </summary>
                   <div class="faq-answer">
-                    <p>Keyakinan rendah biasanya muncul saat gejala samar, foto gelap atau blur, latar ramai, atau komoditas yang dipilih tidak sesuai. Ambil ulang foto dengan satu daun dan cahaya yang cukup sebelum menyimpulkan apa pun.</p>
+                    <p>Keyakinan rendah biasanya muncul saat gejala samar, foto gelap atau blur, latar ramai, atau komoditas yang dipilih tidak sesuai. Pada kamera realtime, kondisi ini ditandai dengan label “Belum yakin” beserta alasannya. Ambil ulang foto atau posisikan kamera dengan satu daun dan cahaya yang cukup sebelum menyimpulkan apa pun.</p>
                   </div>
                 </details>
 
@@ -821,7 +901,7 @@
                     <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
                   </summary>
                   <div class="faq-answer">
-                    <p>Foto digunakan untuk proses klasifikasi. Riwayat di peramban ini hanya menyimpan metadata hasil seperti waktu, kelas, keyakinan, dan nama model — bukan berkas foto.</p>
+                    <p>Foto digunakan untuk proses klasifikasi. Riwayat di peramban ini hanya menyimpan metadata hasil seperti waktu, kelas, keyakinan, dan nama model — bukan berkas foto. Pada mode kamera, frame pratinjau tidak dikirim ke server; satu frame hanya dikirim saat Anda menekan analisis detail dan tidak disimpan sebagai berkas.</p>
                   </div>
                 </details>
 
@@ -949,6 +1029,7 @@
                 <li>Sertakan komoditas dan kelas yang tampil pada hasil.</li>
                 <li>Sebutkan ciri gejala yang terlihat, bukan hanya nama penyakit.</li>
                 <li>Jangan menulis data pribadi sensitif atau foto orang lain.</li>
+                <li>Untuk kendala kamera, sebutkan peramban, perangkat, dan pesan yang muncul.</li>
               </ul>
               <div class="help-links">
                 <a class="btn btn-tonal btn-sm" href="#/panduan"><svg><use href="#i-book"></use></svg><span>Panduan</span></a>
