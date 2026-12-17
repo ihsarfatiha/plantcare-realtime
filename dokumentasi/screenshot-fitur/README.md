@@ -27,14 +27,14 @@ Folder ini berisi **32 tangkapan layar asli** aplikasi web PlantCare AI (`web/`,
 | Berkas | Fitur / keadaan | Rute | Ukuran |
 | --- | --- | --- | --- |
 | `05-deteksi-cabai-idle.png` | Halaman Deteksi Daun Cabai kondisi awal: ruang pindai kosong, hasil belum ada | `#/deteksi/cabai` | 1440×1099 |
-| `06-deteksi-cabai-hasil.png` | Hasil analisis foto daun cabai: *Virus Kuning Keriting* 56,6% ("Gejala terdeteksi"), model MobileNetV3-Small | `#/deteksi/cabai` | 1440×1000 |
-| `07-deteksi-kentang-hasil.png` | Hasil analisis foto daun kentang: *Daun Sehat* 71,7% ("Sehat"), model EfficientNetV2-B0 | `#/deteksi/kentang` | 1440×1000 |
-| `08-deteksi-terong-hasil.png` | Hasil analisis foto daun terong: *Bercak Daun Cercospora* 99,5% ("Gejala terdeteksi"), model MobileNetV3-Large | `#/deteksi/terong` | 1440×1000 |
+| `06-deteksi-cabai-hasil.png` | Hasil analisis foto daun cabai (`testing_cabai.jpg`): *Bercak Bakteri* 96,6% ("Gejala terdeteksi"), model MobileNetV3-Small | `#/deteksi/cabai` | 1440×1000 |
+| `07-deteksi-kentang-hasil.png` | Hasil analisis foto daun kentang (`testing_kentang.jpg`): *Daun Sehat* 59,7% ("Sehat"), model EfficientNetV2-B0 | `#/deteksi/kentang` | 1440×1000 |
+| `08-deteksi-terong-hasil.png` | Hasil analisis foto daun terong (`testing_terong.jpg`): *Bercak Daun Cercospora* 99,9% ("Gejala terdeteksi"), model MobileNetV3-Large | `#/deteksi/terong` | 1440×1000 |
 | `09-hasil-probabilitas-dan-saran.png` | Probabilitas semua kelas beserta saran tindak lanjut dan catatan keyakinan rendah | `#/deteksi/cabai` | 1440×1000 |
 | `10-hasil-laporan-diunduh.png` | Unduh laporan PNG setelah diklik (toast "Laporan PNG diunduh.") | `#/deteksi/cabai` | 1440×1000 |
 | `11-hasil-salin-ringkasan.png` | Salin ringkasan hasil ke papan klip (toast "Ringkasan disalin ke papan klip.") | `#/deteksi/cabai` | 1440×1000 |
-| `12-hasil-umpan-balik.png` | Formulir "Hasil kurang tepat?" terbuka dan terisi (kelas benar *Daun Sehat* + catatan) | `#/deteksi/cabai` | 1440×1000 |
-| `13-hasil-umpan-balik-terkirim.png` | Konfirmasi umpan balik terkirim: "Terima kasih. Laporan 2 tersimpan — total 2 laporan. Foto tidak ikut dikirim." | `#/deteksi/cabai` | 1440×1000 |
+| `12-hasil-umpan-balik.png` | Formulir "Hasil kurang tepat?" terbuka dan terisi (kelas benar *Bercak Daun Cercospora* + catatan) | `#/deteksi/cabai` | 1440×1000 |
+| `13-hasil-umpan-balik-terkirim.png` | Konfirmasi umpan balik terkirim: "Terima kasih. Laporan 3 tersimpan — total 3 laporan. Foto tidak ikut dikirim." | `#/deteksi/cabai` | 1440×1000 |
 | `14-hasil-ponsel.png` | Hasil deteksi pada layar ponsel (tanpa overflow horizontal) | `#/deteksi/cabai` | 390×844 |
 
 ### C. Deteksi realtime kamera (on-device)
@@ -72,8 +72,8 @@ Folder ini berisi **32 tangkapan layar asli** aplikasi web PlantCare AI (`web/`,
 
 ## Catatan pengambilan
 
-- **Foto contoh** yang diunggah adalah `web/assets/daun_cabai.jpg`, `web/assets/daun_kentang.jpg`, dan `web/assets/daun_terong.jpg`. Hasil klasifikasi dan probabilitas merupakan keluaran model yang sesungguhnya, tetapi bukan data pengguna nyata.
-- **Data uji sementara:** daftar riwayat (3 entri), umpan balik (2 laporan), dan catatan bantuan (2 draf) dibuat selama sesi pengambilan tangkapan layar. Riwayat foto tersimpan di `localStorage` profil peramban uji; sesi kamera realtime (`Riwayat sesi`) hanya tersimpan di memori halaman dan hilang saat dimuat ulang.
+- **Foto contoh** yang diunggah pada tangkapan layar analisis adalah `web/assets/testing_cabai.jpg` (340×340), `web/assets/testing_kentang.jpg` (2500×2500), dan `web/assets/testing_terong.jpg` (960×1280). Hasil klasifikasi, probabilitas, dan peta Grad-CAM++ merupakan keluaran model yang sesungguhnya, tetapi bukan data pengguna nyata. Gambar latar kartu di Dashboard tetap memakai `daun_cabai.jpg`, `daun_kentang.jpg`, dan `daun_terong.jpg`.
+- **Data uji sementara:** daftar riwayat (3 entri), umpan balik (3 laporan), dan catatan bantuan (2 draf) dibuat selama sesi pengambilan tangkapan layar. Riwayat foto tersimpan di `localStorage` profil peramban uji; sesi kamera realtime (`Riwayat sesi`) hanya tersimpan di memori halaman dan hilang saat dimuat ulang.
 - **Label kamera:** pada kartu Kinerja, nilai "Kamera utama" diisi saat pengambilan tangkapan layar karena perangkat kamera palsu Chrome melaporkan path berkas video uji sebagai nama perangkat. Selain itu tidak ada fitur yang dimanipulasi.
 - **Notifikasi unduhan/ekspor:** tangkapan layar laporan (PNG, salin ringkasan, ekspor CSV) memperlihatkan toast sesaat setelah aksi dijalankan; berkas unduhan ditempatkan di folder sementara.
 - **Formulir banding dan pesan** pada halaman Bantuan baru menyimpan draf ke `localStorage` dan menampilkan status terkirim di antarmuka (integrasi backend belum dibuat; lihat `TODO(backend)` di `web/app.js`).
