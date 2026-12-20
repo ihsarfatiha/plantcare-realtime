@@ -1,0 +1,94 @@
+{
+  "version": 2,
+  "upload_limit_mb": 8,
+  "xai_method": "gradcam++",
+  "xai": {
+    "gradcam": "Grad-CAM",
+    "gradcam++": "Grad-CAM++"
+  },
+  "uncertainty": {
+    "min_confidence": 0.5,
+    "max_entropy": 0.85,
+    "min_leaf_ratio": 0.15
+  },
+  "commodities": {
+    "cabai": {
+      "nama": "Cabai",
+      "latin": "Capsicum annuum L.",
+      "bundle": "cabai__MobileNetV3-Small",
+      "arch": "MobileNetV3-Small",
+      "acc": 0.981672394043528,
+      "f1_macro": 0.9824877710108835,
+      "mode": "float32",
+      "img_size": 224,
+      "size_mb": 3.58,
+      "classes": [
+        "Anthracnose",
+        "Bacterial_Spot",
+        "Cercospora_Leaf_Spot",
+        "Curl_Virus",
+        "Healthy_Leaf",
+        "Leaf_Curl_Disease"
+      ],
+      "kelas_demo": [
+        "Anthracnose",
+        "Bacterial_Spot",
+        "Cercospora_Leaf_Spot",
+        "Curl_Virus",
+        "Healthy_Leaf",
+        "Leaf_Curl_Disease"
+      ],
+      "garis_kelas": "Anthracnose · Bacterial_Spot · Cercospora_Leaf_Spot · Curl_Virus · Healthy_Leaf · Leaf_Curl_Disease"
+    },
+    "kentang": {
+      "nama": "Kentang",
+      "latin": "Solanum tuberosum L.",
+      "bundle": "kentang__EfficientNetV2-B0",
+      "arch": "EfficientNetV2-B0",
+      "acc": 0.9925925925925926,
+      "f1_macro": 0.9924815391927059,
+      "mode": "dynamic-range",
+      "img_size": 224,
+      "size_mb": 6.3,
+      "classes": [
+        "Early_Blight",
+        "Healthy",
+        "Late_Blight"
+      ],
+      "kelas_demo": [
+        "Early_Blight",
+        "Healthy",
+        "Late_Blight"
+      ],
+      "garis_kelas": "Early_Blight · Healthy · Late_Blight"
+    },
+    "terong": {
+      "nama": "Terong",
+      "latin": "Solanum melongena L.",
+      "bundle": "terong__MobileNetV3-Large",
+      "arch": "MobileNetV3-Large",
+      "acc": 0.8734219269102991,
+      "f1_macro": 0.8735878963419134,
+      "mode": "float32",
+      "img_size": 224,
+      "size_mb": 11.39,
+      "classes": [
+        "Alternaria Leaf Spot",
+        "Cercospora Leaf Spot",
+        "Downy mildew",
+        "Healthy",
+        "Phomopsis Blight",
+        "Powdery mildew"
+      ],
+      "kelas_demo": [
+        "Alternaria Leaf Spot",
+        "Cercospora Leaf Spot",
+        "Downy mildew",
+        "Healthy",
+        "Phomopsis Blight",
+        "Powdery mildew"
+      ],
+      "garis_kelas": "Alternaria Leaf Spot · Cercospora Leaf Spot · Downy mildew · Healthy · Phomopsis Blight · Powdery mildew"
+    }
+  }
+}

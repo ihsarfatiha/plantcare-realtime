@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlantCare AI — Klasifikasi penyakit daun</title>
+<meta name="description" content="Klasifikasi penyakit daun cabai, terong, dan kentang berbasis deep learning.">
+<meta name="theme-color" content="#faf8ff">
+<script>
+  (() => {
+    try {
+      const simpan = localStorage.getItem("plantcare.tema");
+      const gelap = simpan ? simpan === "gelap" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = gelap ? "dark" : "light";
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", gelap ? "#0b120e" : "#faf8ff");
+    } catch (_) {}
+  })();
+</script>
+<link rel="icon" type="image/png" href="assets/logo_plant.png">
+<link rel="apple-touch-icon" href="assets/logo_plant.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="realtime.css">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2.5 2.5 0 0 1 2 2.5V20a2 2 0 0 0-2-1.8H5.5A1.5 1.5 0 0 1 4 16.7Z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2.5 2.5 0 0 0-2 2.5V20a2 2 0 0 1 2-1.8h4.5A1.5 1.5 0 0 0 20 16.7Z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 19 6v6c0 4.4-2.9 7.5-7 8.8-4.1-1.3-7-4.4-7-8.8V6Z"/><path d="m9 12 2.2 2.2L15.4 10"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4.8M8 8.4 12 4.4l4 4"/><path d="M4.5 15.5v2.7A2.3 2.3 0 0 0 6.8 20.5h10.4a2.3 2.3 0 0 0 2.3-2.3v-2.7"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h2.6l1.3-2h8.2l1.3 2H20v10H4Z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.9 9l5.6 2-5.6 2-1.9 5.5L10.1 13 4.5 11l5.6-2Z"/><path d="M18.5 4.5v3M17 6h3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.8 12.4 4.6 4.6L19.2 7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5 21 20H3Z"/><path d="M12 10v4.4M12 17h.01"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17 5-4.4 4 3.3 3-2.5 3 2.8"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v6L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3l-5.7-8.5v-6"/><path d="M7.6 14.5h8.8"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5V9h4.5M12 8v4.4l3 1.8"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7.5 20V11M12 20V5M16.5 20v-6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 5.5h-9A1.5 1.5 0 0 0 5 7v9"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.8v10.4M7.6 10l4.4 4.4 4.4-4.4"/><path d="M4.5 16.8v1.9a2.3 2.3 0 0 0 2.3 2.3h10.4a2.3 2.3 0 0 0 2.3-2.3v-1.9"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M13.8 3.5H7.2a1.7 1.7 0 0 0-1.7 1.7v13.6a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7V8.2Z"/><path d="M13.8 3.5v4.7h4.7"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><path d="M4 12h16"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.2 1-1.2 1.8"/><path d="M12 16.6h.01"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.2"/><path d="m4.5 7.2 7.5 5.5 7.5-5.5"/></symbol>
+<symbol id="i-message" viewBox="0 0 24 24"><path d="M20 11.8a8 8 0 0 1-11.7 7.1L4 20l1.1-4.1A8 8 0 1 1 20 11.8Z"/><path d="M8.5 11.5h7M8.5 8.8h4.5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+</svg>
+
+<div class="shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><img src="assets/logo_plant.png" alt=""></span>
+      <span class="brand-text">
+        <strong>PlantCare AI</strong>
+        <span>Klasifikasi daun</span>
+      </span>
+    </div>
+
+    <p class="nav-label">Navigasi Utama</p>
+    <nav class="nav" aria-label="Navigasi utama">
+      <a href="#/dashboard" data-nav="dashboard"><svg><use href="#i-grid"></use></svg><span>Dashboard</span></a>
+      <a href="#/deteksi/cabai" data-nav="cabai"><svg class="ikon-cabai"></svg><span>Deteksi Daun Cabai</span></a>
+      <a href="#/deteksi/kentang" data-nav="kentang"><svg class="ikon-kentang"></svg><span>Deteksi Daun Kentang</span></a>
+      <a href="#/deteksi/terong" data-nav="terong"><svg class="ikon-terong"></svg><span>Deteksi Daun Terong</span></a>
+
+      <p class="nav-label nav-label-inside">Informasi</p>
+      <a href="#/panduan" data-nav="panduan"><svg><use href="#i-book"></use></svg><span>Panduan</span></a>
+      <a href="#/batasan" data-nav="batasan"><svg><use href="#i-shield"></use></svg><span>Batasan Model</span></a>
+      <a href="#/bantuan" data-nav="bantuan"><svg><use href="#i-help"></use></svg><span>Bantuan</span></a>
+      <a href="#/riwayat" data-nav="riwayat"><svg><use href="#i-history"></use></svg><span>Riwayat</span></a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="engine-card">
+        <span class="engine-dot" id="engineDot" aria-hidden="true"></span>
+        <div>
+          <strong id="engineTitle">Memeriksa model</strong>
+          <span id="engineText">menghubungi server lokal…</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="content">
+    <header class="topbar">
+      <button class="icon-btn only-mobile" id="menuBtn" type="button" aria-label="Buka navigasi" aria-expanded="false" aria-controls="sidebar">
+        <svg><use href="#i-menu"></use></svg>
+      </button>
+
+      <div class="topbar-left">
+        <span class="chip chip-live" id="modeChip"><i aria-hidden="true"></i><span id="modeChipText">memeriksa…</span></span>
+        <span class="topbar-note" id="topbarNote">Menghubungi server model</span>
+      </div>
+
+      <div class="topbar-right">
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" title="Mode gelap" aria-pressed="false">
+          <svg class="theme-icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+          <svg class="theme-icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+        </button>
+        <span class="chip chip-soft">
+          <svg><use href="#i-flask"></use></svg>
+          <span>Capstone 2026</span>
+        </span>
+        <img class="umb-logo" src="assets/logo_mercu_UMB.png" alt="Universitas Mercu Buana" width="36" height="36">
+      </div>
+    </header>
+
+    <main id="main">
+
+      <!-- ================= DASHBOARD ================= -->
+      <section class="view" data-view="dashboard" hidden>
+        <div class="page-head">
+          <div>
+            <p class="kicker"><span id="todayLabel">—</span> · Sistem klasifikasi terpadu</p>
+            <h1>Pantau kesehatan daun, tiga komoditas.</h1>
+            <p class="page-sub">
+              Unggah satu foto daun cabai, terong, atau kentang. Hasil berisi probabilitas
+              setiap kelas dan peta Grad-CAM++.
+            </p>
+          </div>
+          <div class="page-head-side">
+            <span class="chip chip-soft" id="dashModeChip"><svg><use href="#i-scan"></use></svg><span>memeriksa</span></span>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <article class="card stat">
+            <div>
+              <p class="stat-label">Model terpasang</p>
+              <p class="stat-value"><span id="statModel">0</span><small>/ 3 komoditas</small></p>
+            </div>
+            <span class="stat-icon"><svg><use href="#i-flask"></use></svg></span>
+            <p class="stat-foot" id="statModelFoot">Menunggu pemeriksaan server</p>
+          </article>
+          <article class="card stat">
+            <div>
+              <p class="stat-label">Akurasi set uji</p>
+              <p class="stat-value"><span id="statAcc">—</span><small id="statAccUnit"></small></p>
+            </div>
+            <span class="stat-icon"><svg><use href="#i-chart"></use></svg></span>
+            <p class="stat-foot">Rata-rata model yang terpasang</p>
+          </article>
+          <article class="card stat">
+            <div>
+              <p class="stat-label">Kelas terdaftar</p>
+              <p class="stat-value"><span id="statClasses">0</span><small>label</small></p>
+            </div>
+            <span class="stat-icon"><svg class="ikon-daun"></svg></span>
+            <p class="stat-foot">Gabungan seluruh komoditas</p>
+          </article>
+        </div>
+
+        <div class="section-head">
+          <div>
+            <p class="kicker kicker-green">Modul analitik</p>
+            <h2>Pilih komoditas untuk mulai deteksi</h2>
+          </div>
+          <span class="section-note"><i aria-hidden="true"></i> Model dilatih terpisah per komoditas</span>
+        </div>
+
+        <div class="module-grid" id="moduleGrid">
+
+          <article class="card module" data-commodity="cabai">
+            <div class="module-art art-cabai" aria-hidden="true">
+              <img class="art-photo" src="assets/daun_cabai.jpg" alt="" width="1200" height="600" decoding="async" onerror="this.remove()">
+              <svg class="art-veins ikon-cabai" aria-hidden="true"></svg>
+              <span class="art-tag">Capsicum annuum</span>
+              <span class="art-badge" data-badge>—</span>
+            </div>
+            <div class="module-body">
+              <div class="module-title">
+                <h3>Deteksi Daun Cabai</h3>
+                <svg class="module-glyph ikon-cabai" aria-hidden="true"></svg>
+              </div>
+              <p class="module-desc">6 kelas: Anthracnose, Bacterial Spot, Cercospora, Curl Virus, Leaf Curl, dan Healthy Leaf (MobileNetV3-Small).</p>
+              <ul class="tag-list" data-classes></ul>
+              <a class="btn btn-tonal" href="#/deteksi/cabai">
+                <span>Mulai deteksi cabai</span>
+                <svg><use href="#i-arrow"></use></svg>
+              </a>
+            </div>
+          </article>
+
+          <article class="card module" data-commodity="kentang">
+            <div class="module-art art-kentang" aria-hidden="true">
+              <img class="art-photo" src="assets/daun_kentang.jpg" alt="" width="1200" height="600" decoding="async" onerror="this.remove()">
+              <svg class="art-veins ikon-kentang" aria-hidden="true"></svg>
+              <span class="art-tag">Solanum tuberosum</span>
+              <span class="art-badge" data-badge>—</span>
+            </div>
+            <div class="module-body">
+              <div class="module-title">
+                <h3>Deteksi Daun Kentang</h3>
+                <svg class="module-glyph ikon-kentang" aria-hidden="true"></svg>
+              </div>
+              <p class="module-desc">3 kelas: Early Blight, Late Blight, dan Healthy pada daun kentang (EfficientNetV2-B0).</p>
+              <ul class="tag-list" data-classes></ul>
+              <a class="btn btn-tonal" href="#/deteksi/kentang">
+                <span>Mulai deteksi kentang</span>
+                <svg><use href="#i-arrow"></use></svg>
+              </a>
+            </div>
+          </article>
+
+          <article class="card module" data-commodity="terong">
+            <div class="module-art art-terong" aria-hidden="true">
+              <img class="art-photo" src="assets/daun_terong.jpg" alt="" width="964" height="482" decoding="async" onerror="this.remove()">
+              <svg class="art-veins ikon-terong" aria-hidden="true"></svg>
+              <span class="art-tag">Solanum melongena</span>
+              <span class="art-badge" data-badge>—</span>
+            </div>
+            <div class="module-body">
+              <div class="module-title">
+                <h3>Deteksi Daun Terong</h3>
+                <svg class="module-glyph ikon-terong" aria-hidden="true"></svg>
+              </div>
+              <p class="module-desc">6 kelas: Alternaria, Cercospora, Downy Mildew, Phomopsis Blight, Powdery Mildew, dan Healthy (MobileNetV3-Large).</p>
+              <ul class="tag-list" data-classes></ul>
+              <a class="btn btn-tonal" href="#/deteksi/terong">
+                <span>Mulai deteksi terong</span>
+                <svg><use href="#i-arrow"></use></svg>
+              </a>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ================= RIWAYAT ================= -->
+      <section class="view" data-view="riwayat" hidden>
+        <div class="page-head">
+          <div>
+            <p class="kicker kicker-green">Arsip lokal</p>
+            <h1>Riwayat pemindaian.</h1>
+            <p class="page-sub">
+              Semua analisis yang Anda jalankan tersimpan di peramban ini. Saring menurut
+              komoditas, buka detail hasil, atau ekspor catatan untuk lampiran laporan.
+            </p>
+          </div>
+          <div class="page-head-side">
+            <button class="btn btn-tonal btn-sm" id="exportCsv" type="button" title="Ekspor seluruh riwayat ke CSV">
+              <svg><use href="#i-download"></use></svg>CSV
+            </button>
+            <button class="btn btn-tonal btn-sm" id="exportJson" type="button" title="Ekspor seluruh riwayat ke JSON">
+              <svg><use href="#i-file"></use></svg>JSON
+            </button>
+            <button class="btn btn-danger btn-sm" id="clearHistoryPage" type="button" hidden>Hapus semua</button>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <div class="history-toolbar">
+            <div class="filter-chips" id="historyFilters" role="group" aria-label="Saring riwayat menurut komoditas">
+              <button class="filter-chip is-active" type="button" data-filter="semua" aria-pressed="true">Semua <b>0</b></button>
+              <button class="filter-chip" type="button" data-filter="cabai" aria-pressed="false">Cabai <b>0</b></button>
+              <button class="filter-chip" type="button" data-filter="kentang" aria-pressed="false">Kentang <b>0</b></button>
+              <button class="filter-chip" type="button" data-filter="terong" aria-pressed="false">Terong <b>0</b></button>
+            </div>
+            <span class="history-total" id="historyTotal">Belum ada entri</span>
+          </div>
+
+          <ul class="history history-full" id="historyFullList"></ul>
+
+          <div class="history-empty-state" id="historyFullEmpty" hidden>
+            <span class="history-empty-icon"><svg><use href="#i-history"></use></svg></span>
+            <h2 id="historyEmptyTitle">Belum ada pemindaian tersimpan</h2>
+            <p id="historyEmptyText">
+              Buka salah satu modul deteksi, unggah daun, lalu jalankan analisis.
+              Setiap hasil akan muncul di sini.
+            </p>
+            <a class="btn btn-primary btn-sm" id="historyEmptyStart" href="#/deteksi/cabai">Mulai deteksi cabai</a>
+            <button class="btn btn-tonal btn-sm" id="historyEmptyReset" type="button" hidden>Tampilkan semua</button>
+          </div>
+
+          <div class="panel-foot">
+            <svg><use href="#i-shield"></use></svg>
+            <span>Riwayat tidak meninggalkan peramban ini. Ekspor CSV/JSON membuat berkas lokal berisi waktu, kelas, keyakinan, dan model.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= DETEKSI ================= -->
+      <section class="view" data-view="deteksi" hidden>
+        <div class="page-head page-head-tight">
+          <div>
+            <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span><span id="cropKicker">Modul agronomi</span></p>
+            <h1 id="cropTitle">Deteksi penyakit daun</h1>
+            <p class="page-sub" id="cropSub">—</p>
+          </div>
+          <div class="metric-pair">
+            <div class="metric-pill">
+              <svg><use href="#i-chart"></use></svg>
+              <div>
+                <span>Akurasi set uji</span>
+                <strong id="cropAcc">—</strong>
+              </div>
+            </div>
+            <div class="metric-pill">
+              <svg><use href="#i-flask"></use></svg>
+              <div>
+                <span>Model aktif</span>
+                <strong id="cropModel">—</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card guide">
+          <span class="guide-icon"><svg><use href="#i-camera"></use></svg></span>
+          <div class="guide-text">
+            <strong>Protokol pengambilan foto</strong>
+            <span>Satu daun memenuhi bingkai, cahaya merata, latar polos. Hindari bayangan tajam dan pantulan air.</span>
+          </div>
+          <ol class="guide-steps">
+            <li><b>1</b> Fokus pada lesi</li>
+            <li><b>2</b> Cahaya difus</li>
+            <li><b>3</b> Latar kontras</li>
+          </ol>
+        </div>
+
+        <div class="work-grid">
+
+          <article class="card panel workspace">
+            <div class="panel-head">
+              <div class="panel-title">
+                <svg><use href="#i-scan"></use></svg>
+                <div>
+                  <h2>Ruang pindai visual</h2>
+                  <p id="cropClassesLine">—</p>
+                </div>
+              </div>
+              <span class="chip chip-ghost" id="fileChip">belum ada berkas</span>
+            </div>
+
+            <div class="scanner" id="dropzone" role="button" tabindex="0"
+                 aria-label="Tarik foto daun ke sini, atau tekan Enter untuk memilih berkas">
+              <img id="preview" alt="Pratinjau daun yang diunggah" hidden>
+              <div class="scanner-grid" aria-hidden="true"></div>
+              <span class="corner tl" aria-hidden="true"></span>
+              <span class="corner tr" aria-hidden="true"></span>
+              <span class="corner bl" aria-hidden="true"></span>
+              <span class="corner br" aria-hidden="true"></span>
+
+              <span class="hud hud-top" aria-hidden="true"><i></i> PRATINJAU SAMPEL</span>
+              <span class="hud hud-bottom" id="hudMeta" aria-hidden="true">menunggu foto</span>
+
+              <div class="scanner-empty" id="scannerEmpty">
+                <span class="scanner-icon"><svg><use href="#i-upload"></use></svg></span>
+                <strong>Tarik &amp; lepas foto daun</strong>
+                <span>atau klik untuk memilih berkas · JPG, PNG, WebP · maks. 8 MB</span>
+                <span class="btn btn-soft btn-sm">Pilih gambar</span>
+              </div>
+
+              <div class="scanline" id="scanline" hidden aria-hidden="true"></div>
+            </div>
+
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden>
+
+            <div class="file-row" id="fileRow" hidden>
+              <span class="file-thumb"><svg><use href="#i-image"></use></svg></span>
+              <div class="file-meta">
+                <strong id="fileName">—</strong>
+                <span id="fileDetail">—</span>
+              </div>
+              <div class="file-actions">
+                <button class="btn btn-ghost btn-sm" id="reset" type="button">
+                  <svg><use href="#i-refresh"></use></svg><span>Ganti</span>
+                </button>
+                <button class="btn btn-danger btn-sm" id="clearFile" type="button">
+                  <svg><use href="#i-trash"></use></svg><span>Hapus</span>
+                </button>
+              </div>
+            </div>
+
+            <p class="hint" id="hint">Satu daun per foto. Latar polos dan cahaya cukup memberi hasil paling baik.</p>
+
+            <button class="btn btn-primary btn-block" id="analyze" type="button" disabled>
+              <svg><use href="#i-spark"></use></svg>
+              <span id="analyzeText">Jalankan analisis</span>
+            </button>
+
+            <p class="disclaimer-inline">
+              <svg><use href="#i-alert"></use></svg>
+              <span>Hasil adalah penyaring awal, bukan diagnosis. Konfirmasi dengan penyuluh sebelum bertindak.</span>
+            </p>
+          </article>
+
+          <article class="card panel result-panel" id="resultPanel">
+            <div class="panel-head">
+              <div class="panel-title">
+                <svg><use href="#i-flask"></use></svg>
+                <div>
+                  <h2>Hasil diagnosis</h2>
+                  <p>Semua kelas, keyakinan, dan peta XAI</p>
+                </div>
+              </div>
+              <span class="chip chip-ghost" id="resultChip">belum ada hasil</span>
+            </div>
+
+            <div class="empty-result" id="emptyResult">
+              <div class="empty-lens" aria-hidden="true">
+                <svg viewBox="0 0 200 200">
+                  <circle cx="100" cy="100" r="86"/>
+                  <circle cx="100" cy="100" r="60" stroke-dasharray="1 6"/>
+                  <circle cx="100" cy="100" r="34" stroke-dasharray="1 5"/>
+                  <path d="M100 2v12M100 186v12M2 100h12M186 100h12"/>
+                </svg>
+                <span><svg class="ikon-daun" aria-hidden="true"></svg></span>
+              </div>
+              <h3>Belum ada daun yang dianalisis</h3>
+              <p>Unggah foto di panel kiri, lalu jalankan analisis.</p>
+            </div>
+
+            <div class="result" id="result" hidden aria-live="polite">
+              <div class="verdict">
+                <div class="verdict-copy">
+                  <span class="chip chip-state" id="verdictState">Terdeteksi</span>
+                  <h2 id="verdictLabel">—</h2>
+                  <p id="verdictLatin" class="verdict-latin"></p>
+                  <p class="verdict-note" id="verdictNote"></p>
+                </div>
+
+                <div class="ring-wrap">
+                  <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="ring-track" cx="60" cy="60" r="52"/>
+                    <circle class="ring-value" id="ringValue" cx="60" cy="60" r="52"/>
+                  </svg>
+                  <div class="ring-label">
+                    <span id="verdictScore"><span class="score-line">0<small>%</small></span></span>
+                    <small>keyakinan</small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="cam-grid" id="camGrid" hidden>
+                <figure>
+                  <img id="camAsli" alt="Citra daun asli">
+                  <figcaption id="camAsliCap">Citra asli</figcaption>
+                </figure>
+                <figure>
+                  <img id="camPanas" alt="Overlay peta XAI pada citra daun">
+                  <figcaption id="camPanasCap">Peta XAI</figcaption>
+                </figure>
+              </div>
+
+              <div class="uncertain" id="uncertain" hidden>
+                <svg><use href="#i-alert"></use></svg>
+                <span id="uncertainText"></span>
+              </div>
+
+              <ul class="probs" id="probs"></ul>
+
+              <div class="advice" id="advice">
+                <div class="advice-block">
+                  <h3><svg><use href="#i-scan"></use></svg> Ciri yang sesuai</h3>
+                  <ul id="adviceSigns"></ul>
+                </div>
+                <div class="advice-block">
+                  <h3><svg><use href="#i-spark"></use></svg> Langkah awal</h3>
+                  <ul id="adviceSteps"></ul>
+                </div>
+              </div>
+
+              <p class="caveat" id="caveat"></p>
+
+              <div class="result-actions">
+                <button class="btn btn-tonal" id="scanAgain" type="button">
+                  <svg><use href="#i-refresh"></use></svg><span>Pindai daun lain</span>
+                </button>
+                <button class="btn btn-ghost" id="downloadPng" type="button">
+                  <svg><use href="#i-download"></use></svg><span>Unduh PNG</span>
+                </button>
+                <button class="btn btn-ghost" id="downloadPdf" type="button">
+                  <svg><use href="#i-file"></use></svg><span>Unduh PDF</span>
+                </button>
+                <button class="btn btn-ghost" id="copySummary" type="button">
+                  <svg><use href="#i-copy"></use></svg><span>Salin ringkasan</span>
+                </button>
+              </div>
+
+              <div class="feedback" id="feedbackBox">
+                <button class="feedback-toggle" id="feedbackToggle" type="button" aria-expanded="false" aria-controls="feedbackForm">
+                  <svg><use href="#i-alert"></use></svg>
+                  <span>Hasil kurang tepat?</span>
+                  <small id="feedbackCount">beri tahu kami kelas yang benar</small>
+                </button>
+
+                <form class="feedback-form" id="feedbackForm" novalidate hidden>
+                  <p class="feedback-note">Foto tidak ikut dikirim. Hanya kelas tebakan, koreksi, dan catatan Anda yang dicatat untuk perbaikan model.</p>
+                  <div class="feedback-field">
+                    <label for="feedbackClass">Kelas yang benar</label>
+                    <select id="feedbackClass" required></select>
+                  </div>
+                  <div class="feedback-field">
+                    <label for="feedbackNote">Catatan <span>(opsional, maks. 300 karakter)</span></label>
+                    <textarea id="feedbackNote" rows="2" maxlength="300" placeholder="Mis. bercak di tepi daun lebih mirip Cercospora."></textarea>
+                  </div>
+                  <p class="feedback-error" id="feedbackError" hidden></p>
+                  <div class="feedback-actions">
+                    <button class="btn btn-primary" id="feedbackSend" type="submit">Kirim umpan balik</button>
+                    <button class="btn btn-ghost" id="feedbackCancel" type="button">Batal</button>
+                  </div>
+                </form>
+
+                <p class="feedback-thanks" id="feedbackThanks" role="status" hidden></p>
+              </div>
+            </div>
+          </article>
+
+        </div>
+
+        <!-- ================= DETEKSI REALTIME ================= -->
+        <article class="card panel rt-panel" id="rtPanel" aria-labelledby="rtPanelTitle">
+          <div class="rt-panel-head">
+            <div class="panel-title">
+              <svg><use href="#i-camera"></use></svg>
+              <div>
+                <span class="rt-kicker"><span class="kicker-dot" aria-hidden="true"></span> On-device · kamera</span>
+                <h2 id="rtPanelTitle">Deteksi realtime kamera</h2>
+                <p>Pratinjau penyakit daun langsung di perangkat untuk komoditas yang sedang dipilih. Tidak ada frame yang dikirim sampai Anda menekan analisis detail.</p>
+              </div>
+            </div>
+            <div class="rt-head-tags" aria-label="Status mesin di perangkat">
+              <span class="rt-chip" id="rtWasmChip">WASM siap saat mulai</span>
+              <span class="rt-chip" id="rtModelChip">Model: —</span>
+            </div>
+          </div>
+
+          <div class="rt-grid">
+            <div class="rt-stage-col">
+              <div class="rt-stage" id="rtStage">
+                <video id="rtVideo" playsinline muted autoplay hidden></video>
+                <canvas id="rtWorkCanvas" width="224" height="224" hidden></canvas>
+
+                <div class="rt-reticle" aria-hidden="true">
+                  <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+                </div>
+
+                <div class="rt-stage-top">
+                  <span class="rt-pill" id="rtLivePill"><i class="dot"></i><span>Kamera nonaktif</span></span>
+                  <span class="rt-pill rt-fps" id="rtFpsPill">— fps</span>
+                </div>
+
+                <div class="rt-warning" id="rtWarning" hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+                  <span id="rtWarningText">Kualitas frame perlu diperbaiki.</span>
+                </div>
+
+                <div class="rt-empty" id="rtEmpty">
+                  <span class="rt-empty-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>
+                  </span>
+                  <strong>Kamera belum aktif</strong>
+                  <p>Tekan <b>Mulai kamera</b>, lalu arahkan satu daun ke dalam bingkai. Model berjalan langsung di perangkat.</p>
+                </div>
+
+                <div class="rt-stage-bottom">
+                  <div class="rt-readout">
+                    <span class="rt-kicker-live">Prediksi saat ini</span>
+                    <strong id="rtLabel">Menunggu kamera</strong>
+                    <span class="rt-meta" id="rtMeta">Mulai kamera untuk membaca daun.</span>
+                  </div>
+                  <div class="rt-conf">
+                    <span class="rt-conf-value" id="rtConf">—</span>
+                    <div class="rt-conf-track"><i id="rtConfBar" style="width:0%"></i></div>
+                    <small id="rtStable">—</small>
+                  </div>
+                </div>
+
+                <div class="rt-loading" id="rtLoading" hidden>
+                  <span class="rt-spinner" aria-hidden="true"></span>
+                  <p id="rtLoadingText">Memuat model realtime…</p>
+                </div>
+              </div>
+
+              <div class="rt-controls">
+                <button type="button" id="rtStart" class="btn btn-primary">
+                  <svg aria-hidden="true"><use href="#i-camera"></use></svg><span>Mulai kamera</span>
+                </button>
+                <button type="button" id="rtStop" class="btn btn-ghost" hidden>
+                  <svg aria-hidden="true"><use href="#i-close"></use></svg><span>Hentikan</span>
+                </button>
+                <label class="rt-camera-pick" id="rtCameraPick" hidden>
+                  <span>Kamera</span>
+                  <select id="rtCameraSelect" aria-label="Pilih kamera"></select>
+                </label>
+                <button type="button" id="rtDetail" class="btn btn-tonal" disabled>
+                  <svg aria-hidden="true"><use href="#i-scan"></use></svg><span id="rtDetailText">Analisis detail · Grad-CAM++</span>
+                </button>
+              </div>
+              <p class="rt-hint">Pratinjau berjalan di perangkat. Analisis detail mengirim satu frame ke server untuk menghitung peta Grad-CAM++ dan menampilkan hasil lengkap.</p>
+            </div>
+
+            <aside class="rt-side" aria-label="Bacaan realtime">
+              <section class="rt-card">
+                <div class="rt-card-head">
+                  <h3>Probabilitas semua kelas</h3>
+                  <span class="rt-tag" id="rtClassCount">—</span>
+                </div>
+                <div class="rt-probs" id="rtProbs">
+                  <p class="rt-placeholder">Mulai kamera untuk melihat peluang tiap kelas.</p>
+                </div>
+              </section>
+
+              <section class="rt-card">
+                <div class="rt-card-head">
+                  <h3>Kualitas frame</h3>
+                  <span class="rt-tag" id="rtQualityTag">—</span>
+                </div>
+                <div class="rt-quality" id="rtQualityRows"></div>
+                <p class="rt-note">Diperiksa tiap frame: area daun, ketajaman, dan rentang cahaya. Frame bermasalah tidak dikunci menjadi label.</p>
+              </section>
+
+              <section class="rt-card">
+                <div class="rt-card-head">
+                  <h3>Kinerja</h3>
+                  <span class="rt-tag" id="rtBackendTag">WASM · CPU</span>
+                </div>
+                <dl class="rt-perf">
+                  <div><dt>Model pratinjau</dt><dd id="rtPerfModel">—</dd></div>
+                  <div><dt>Ukuran input</dt><dd>224 × 224 px</dd></div>
+                  <div><dt>Inferensi</dt><dd id="rtPerfLatency">—</dd></div>
+                  <div><dt>Frame rate</dt><dd id="rtPerfFps">—</dd></div>
+                  <div><dt>Thread WASM</dt><dd id="rtPerfThreads">—</dd></div>
+                  <div><dt>Kamera</dt><dd id="rtPerfCamera">—</dd></div>
+                </dl>
+                <label class="rt-fps-control" for="rtFpsSelect">
+                  <span>Target frame rate</span>
+                  <select id="rtFpsSelect">
+                    <option value="10">10 fps</option>
+                    <option value="15" selected>15 fps</option>
+                    <option value="24">24 fps</option>
+                    <option value="30">30 fps</option>
+                  </select>
+                </label>
+                <p class="rt-note">Multi-thread aktif bila halaman terisolasi; jika tidak, WASM tetap berjalan satu thread. Turunkan target fps untuk menghemat baterai.</p>
+              </section>
+
+              <section class="rt-card">
+                <div class="rt-card-head">
+                  <h3>Riwayat sesi</h3>
+                  <span class="rt-tag" id="rtHistoryTag">kosong</span>
+                </div>
+                <ul class="rt-session-list" id="rtHistoryList"></ul>
+                <button type="button" class="btn btn-ghost btn-sm" id="rtClearSession" hidden>Kosongkan riwayat sesi</button>
+              </section>
+            </aside>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- ================= PANDUAN ================= -->
+      <section class="view" data-view="panduan" hidden>
+        <div class="page-head">
+          <div>
+            <p class="kicker kicker-green">Panduan</p>
+            <h1>Tiga langkah, satu daun.</h1>
+            <p class="page-sub">Alur pemindaian lewat foto maupun kamera realtime, dan hal yang perlu Anda siapkan sebelum memotret.</p>
+          </div>
+        </div>
+
+        <ol class="step-grid">
+          <li class="card step-card">
+            <span class="step-num">01</span>
+            <span class="stat-icon"><svg><use href="#i-camera"></use></svg></span>
+            <h2>Ambil foto atau pakai kamera</h2>
+            <p>Unggah satu foto daun, atau tekan <b>Mulai kamera</b> di panel deteksi realtime untuk memindai langsung dari perangkat. Keduanya paling akurat saat satu daun memenuhi bingkai.</p>
+          </li>
+          <li class="card step-card">
+            <span class="step-num">02</span>
+            <span class="stat-icon"><svg><use href="#i-flask"></use></svg></span>
+            <h2>Pilih komoditas</h2>
+            <p>Model cabai, terong, dan kentang dilatih terpisah karena daftar kelas dan bentuk gejalanya berbeda. Memilih komoditas yang salah membuat hasil tidak berarti, baik pada unggah foto maupun kamera.</p>
+          </li>
+          <li class="card step-card">
+            <span class="step-num">03</span>
+            <span class="stat-icon"><svg><use href="#i-chart"></use></svg></span>
+            <h2>Baca hasil</h2>
+            <p>Probabilitas setiap kelas dan peta Grad-CAM++ ditampilkan. Pada mode kamera, label baru dikunci setelah keyakinan dan kualitas frame mencukupi; jika belum, label ditahan sebagai “Belum yakin”.</p>
+          </li>
+        </ol>
+
+        <div class="card prose-card">
+          <h2>Memakai kamera realtime</h2>
+          <div class="prose-cols">
+            <ul>
+              <li>Buka halaman Cabai, Kentang, atau Terong, lalu gulir ke panel <b>Deteksi realtime kamera</b> di bawah analisis gambar.</li>
+              <li>Tekan <b>Mulai kamera</b> dan izinkan akses kamera. Pustaka inferensi dan model komoditas diunduh saat pertama kali mulai.</li>
+              <li>Arahkan satu daun memenuhi bingkai. Label mengunci setelah beberapa frame lolos pemeriksaan area daun, ketajaman, dan cahaya serta keyakinannya cukup.</li>
+              <li>Tekan <b>Analisis detail · Grad-CAM++</b> untuk mengirim satu frame ke server dan membuka peta Grad-CAM++ beserta seluruh probabilitas.</li>
+            </ul>
+            <ul>
+              <li>Pratinjau diproses sepenuhnya di perangkat lewat TensorFlow.js dan TFLite WebAssembly; tidak ada frame yang dikirim sampai Anda menekan analisis detail.</li>
+              <li>Kamera memerlukan koneksi aman (HTTPS atau localhost) dan izin kamera dari peramban. Kamera virtual atau inframerah bisa diganti lewat menu <b>Kamera</b> di panel.</li>
+              <li>Jika muncul <b>Belum yakin</b>, ikuti alasan di bawah label: keyakinan rendah, dua kelas berdekatan, daun terlalu sedikit, buram, gelap, atau terlalu banyak pantulan.</li>
+              <li>Turunkan <b>Target frame rate</b> di kartu Kinerja bila perangkat panas atau baterai cepat habis. Riwayat sesi (maks. 8 hasil) hanya tersimpan selama halaman terbuka.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card prose-card">
+          <h2>Menyiapkan foto yang baik</h2>
+          <div class="prose-cols">
+            <ul>
+              <li>Satu daun, bukan satu ranting. Daun lain di bingkai mengaburkan gejala utama.</li>
+              <li>Isi 70–90% bingkai dengan daun. Model menerima gambar persegi 224 px.</li>
+              <li>Gunakan cahaya tidak langsung. Sinar matahari langsung membuat bercak basah sulit dibedakan.</li>
+            </ul>
+            <ul>
+              <li>Hindari latar bertekstur seperti tanah, mulsa, atau keranjang panen.</li>
+              <li>Jangan memakai filter, zoom digital, atau kompresi berlebihan.</li>
+              <li>Untuk gejala samar, ambil tiga foto dari sisi berbeda.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= BATASAN ================= -->
+      <section class="view" data-view="batasan" hidden>
+        <div class="page-head">
+          <div>
+            <p class="kicker kicker-green">Batasan model</p>
+            <h1>Yang perlu diketahui sebelum percaya.</h1>
+            <p class="page-sub">
+              Model ini diuji pada dataset yang terbatas. Angka akurasi dilaporkan bersama
+              interval kepercayaan, penurunan performa di lapangan, dan batas pratinjau
+              kamera realtime ikut dicatat.
+            </p>
+          </div>
+        </div>
+
+        <div class="limit-grid">
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-image"></use></svg></span>
+            <h2>Latar memengaruhi hasil</h2>
+            <p>Daun di atas meja putih tidak sama dengan daun di kebun. Perbedaan latar dan pencahayaan adalah sumber kesalahan terbesar saat model dipakai di lapangan.</p>
+          </article>
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-chart"></use></svg></span>
+            <h2>Kelas jarang lebih rapuh</h2>
+            <p>Kelas dengan jumlah sampel sedikit punya tingkat kesalahan lebih tinggi. Lihat sebaran kelas pada set uji, bukan hanya akurasi keseluruhan.</p>
+          </article>
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-alert"></use></svg></span>
+            <h2>Bukan pengganti diagnosis</h2>
+            <p>Model tidak mengenali hama, defisiensi hara, kerusakan pestisida, atau infeksi campuran. Gunakan sebagai penyaring awal, bukan keputusan akhir.</p>
+          </article>
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-camera"></use></svg></span>
+            <h2>Pratinjau kamera masih sementara</h2>
+            <p>Label pada panel realtime hanya penyaring cepat dari frame video. Frame dengan area daun sedikit, buram, gelap, atau terlalu banyak pantulan tidak dikunci menjadi label; keyakinan di bawah 55% ditahan sebagai “Belum yakin”.</p>
+          </article>
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-scan"></use></svg></span>
+            <h2>Kecepatan mengikuti perangkat</h2>
+            <p>Inferensi realtime berjalan di CPU peramban lewat WebAssembly. Tanpa isolasi origin, WASM berjalan satu thread sehingga latensi dan frame rate bergantung pada kemampuan perangkat; turunkan target fps bila perangkat panas.</p>
+          </article>
+          <article class="card limit-card">
+            <span class="stat-icon"><svg><use href="#i-spark"></use></svg></span>
+            <h2>Hasil kamera bisa berbeda</h2>
+            <p>Pratinjau memakai frame video yang dirata-rata dari beberapa cuplikan dengan kalibrasi suhu, sedangkan analisis detail dan unggah foto memakai satu citra. Probabilitas keduanya bisa berbeda tipis untuk daun yang sama.</p>
+          </article>
+        </div>
+
+        <div class="card prose-card">
+          <h2>Cara membaca angka akurasi</h2>
+          <p>
+            Akurasi pada kartu komoditas berasal dari <code>metrics.acc</code> di berkas
+            <code>meta.json</code> tiap model — yaitu performa pada set uji yang dipisah
+            berdasarkan <em>leaf_id</em>, bukan berdasarkan nama berkas. Angka itu tidak
+            menjamin performa pada foto kebun yang berbeda kamera, jam, dan cara pengambilan.
+          </p>
+          <p>
+            Karena itu antarmuka ini tidak menampilkan klaim “akurasi produksi”. Yang ditampilkan
+            adalah hasil satu citra, seluruh probabilitas kelas, dan peringatan saat keyakinan rendah.
+          </p>
+          <p>
+            Mode kamera realtime memakai bundel TFLite yang sama, tetapi label pratinjaunya melewati
+            pemeriksaan kualitas frame, rata-rata beberapa frame, dan kalibrasi keyakinan sebelum
+            dikunci. Hasil pratinjau bukan tambahan angka akurasi dan tetap perlu diverifikasi lewat
+            analisis detail atau foto yang jelas.
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= BANTUAN ================= -->
+      <section class="view" data-view="bantuan" hidden>
+        <div class="page-head">
+          <div>
+            <p class="kicker kicker-green">Bantuan</p>
+            <h1>Tanyakan, bandingkan, atau kirim pesan.</h1>
+            <p class="page-sub">
+              Temukan jawaban cepat seputar analisis foto dan kamera realtime, ajukan banding atas
+              hasil klasifikasi, atau kirim pesan kepada tim PlantCare AI.
+            </p>
+          </div>
+        </div>
+
+        <div class="help-layout">
+          <div class="help-main">
+
+            <section class="card help-card" aria-labelledby="faqTitle">
+              <div class="help-head">
+                <span class="stat-icon"><svg><use href="#i-help"></use></svg></span>
+                <div>
+                  <h2 id="faqTitle">Pertanyaan yang sering diajukan</h2>
+                  <p>Jawaban singkat sebelum menghubungi tim.</p>
+                </div>
+              </div>
+
+              <div class="faq-list">
+                <details class="faq-item" open>
+                  <summary>
+                    <span>Apakah hasil klasifikasi bisa dijadikan diagnosis resmi?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Belum. Hasil model adalah bantuan penyaringan awal, bukan diagnosis final. Konfirmasi gejala dengan penyuluh pertanian sebelum mengambil tindakan pengendalian.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Foto seperti apa yang memberi hasil terbaik?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Satu daun memenuhi 70–90% bingkai, latar polos, cahaya merata, dan tanpa filter. Hindari bayangan tajam, zoom digital, serta latar bertekstur seperti tanah atau keranjang panen. Untuk kamera realtime, jaga kamera tetap stabil dan tunggu label terkunci sebelum menekan analisis detail.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Bagaimana cara memakai kamera realtime?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Buka halaman Cabai, Kentang, atau Terong, lalu gulir ke panel <b>Deteksi realtime kamera</b> di bawah analisis gambar. Tekan <b>Mulai kamera</b>, izinkan akses kamera, dan arahkan satu daun memenuhi bingkai. Pustaka inferensi dan model komoditas diunduh saat pertama kali mulai; setelah itu pratinjau berjalan di perangkat. Tekan <b>Hentikan</b> untuk mematikan kamera.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Apakah video kamera saya dikirim ke server?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Tidak. Selama pratinjau, frame diproses di perangkat memakai TensorFlow.js dan TFLite WebAssembly. Satu frame baru dikirim ke server ketika Anda menekan <b>Analisis detail · Grad-CAM++</b> untuk menghitung peta Grad-CAM++. Riwayat sesi di panel kamera hanya tersimpan di memori tab dan hilang saat halaman dimuat ulang.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Mengapa label kamera bertuliskan “Belum yakin”?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Pratinjau menahan label jika keyakinan di bawah 55%, dua kelas teratas berdekatan, probabilitas menyebar, atau kualitas frame kurang — area daun sedikit, gambar buram, terlalu gelap, atau terlalu banyak pantulan. Perbaiki posisi daun dan pencahayaan, atau tekan <b>Analisis detail · Grad-CAM++</b> untuk hasil satu frame yang lengkap.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Kamera tidak bisa dimulai, apa yang harus dilakukan?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Pastikan izin kamera diberikan untuk situs ini, halaman dibuka lewat HTTPS atau localhost, dan kamera tidak sedang dipakai aplikasi atau tab lain. Bila perangkat punya beberapa kamera, pilih kamera utama lewat menu <b>Kamera</b> di panel; kamera virtual atau inframerah dapat menghasilkan gambar gelap. Muat ulang halaman bila kamera masih tidak terbaca.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Mengapa keyakinan model rendah?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Keyakinan rendah biasanya muncul saat gejala samar, foto gelap atau blur, latar ramai, atau komoditas yang dipilih tidak sesuai. Pada kamera realtime, kondisi ini ditandai dengan label “Belum yakin” beserta alasannya. Ambil ulang foto atau posisikan kamera dengan satu daun dan cahaya yang cukup sebelum menyimpulkan apa pun.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Apakah foto saya disimpan?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Foto digunakan untuk proses klasifikasi. Riwayat di peramban ini hanya menyimpan metadata hasil seperti waktu, kelas, keyakinan, dan nama model — bukan berkas foto. Pada mode kamera, frame pratinjau tidak dikirim ke server; satu frame hanya dikirim saat Anda menekan analisis detail dan tidak disimpan sebagai berkas.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Apakah model bisa mengenali hama atau kekurangan hara?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Tidak. Model hanya dilatih pada kelas penyakit daun untuk cabai, kentang, dan terong. Hama, defisiensi hara, kerusakan pestisida, dan infeksi campuran berada di luar cakupan model. Lihat halaman <a href="#/batasan">Batasan Model</a> untuk rinciannya.</p>
+                  </div>
+                </details>
+
+                <details class="faq-item">
+                  <summary>
+                    <span>Bagaimana cara mengajukan banding?</span>
+                    <svg class="faq-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+                  </summary>
+                  <div class="faq-answer">
+                    <p>Gunakan formulir <a href="#/bantuan/banding">Ajukan banding</a> di bawah. Sertakan komoditas, kelas hasil model, kelas yang Anda anggap benar, dan ciri gejala yang terlihat agar peninjauan lebih mudah.</p>
+                  </div>
+                </details>
+              </div>
+            </section>
+
+            <section class="card help-card" id="banding" aria-labelledby="bandingTitle">
+              <div class="help-head">
+                <span class="stat-icon"><svg><use href="#i-alert"></use></svg></span>
+                <div>
+                  <h2 id="bandingTitle">Ajukan banding hasil</h2>
+                  <p>Beri tahu kami jika kelas hasil model terasa keliru.</p>
+                </div>
+              </div>
+
+              <form class="help-form" id="formBanding" novalidate>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="bandingNama">Nama <span>(opsional)</span></label>
+                    <input id="bandingNama" name="nama" type="text" maxlength="80" autocomplete="name" placeholder="Nama Anda">
+                  </div>
+                  <div class="form-field">
+                    <label for="bandingKomoditas">Komoditas</label>
+                    <select id="bandingKomoditas" name="komoditas" required>
+                      <option value="">Pilih komoditas…</option>
+                      <option value="Cabai">Cabai</option>
+                      <option value="Kentang">Kentang</option>
+                      <option value="Terong">Terong</option>
+                      <option value="Tidak yakin">Tidak yakin</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label for="bandingHasil">Kelas hasil model</label>
+                    <input id="bandingHasil" name="kelasHasil" type="text" maxlength="120" required placeholder="Contoh: Bercak Daun Cercospora">
+                  </div>
+                  <div class="form-field">
+                    <label for="bandingBenar">Kelas yang Anda anggap benar</label>
+                    <input id="bandingBenar" name="kelasBenar" type="text" maxlength="120" required placeholder="Contoh: Daun Sehat">
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label for="bandingAlasan">Ciri gejala dan alasan banding</label>
+                  <textarea id="bandingAlasan" name="pesan" maxlength="500" required placeholder="Jelaskan warna bercak, letak gejala, kondisi daun, dan hal lain yang mendukung."></textarea>
+                  <span class="form-hint" id="hitungBandingAlasan">0/500</span>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-primary" type="submit">
+                    <svg><use href="#i-message"></use></svg>
+                    <span>Kirim banding</span>
+                  </button>
+                  <span class="form-status" id="statusBanding" role="status" aria-live="polite"></span>
+                </div>
+              </form>
+            </section>
+
+            <section class="card help-card" id="pesan" aria-labelledby="pesanTitle">
+              <div class="help-head">
+                <span class="stat-icon"><svg><use href="#i-mail"></use></svg></span>
+                <div>
+                  <h2 id="pesanTitle">Kirim pesan</h2>
+                  <p>Pertanyaan umum, kendala teknis, atau kerja sama.</p>
+                </div>
+              </div>
+
+              <form class="help-form" id="formPesan" novalidate>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="pesanNama">Nama <span>(opsional)</span></label>
+                    <input id="pesanNama" name="nama" type="text" maxlength="80" autocomplete="name" placeholder="Nama Anda">
+                  </div>
+                  <div class="form-field">
+                    <label for="pesanEmail">Email <span>(opsional)</span></label>
+                    <input id="pesanEmail" name="email" type="email" maxlength="120" autocomplete="email" placeholder="nama@contoh.com">
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label for="pesanTopik">Topik</label>
+                  <select id="pesanTopik" name="topik" required>
+                    <option value="">Pilih topik…</option>
+                    <option value="Pertanyaan umum">Pertanyaan umum</option>
+                    <option value="Kendala teknis">Kendala teknis</option>
+                    <option value="Kerja sama">Kerja sama</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="pesanIsi">Pesan</label>
+                  <textarea id="pesanIsi" name="pesan" maxlength="500" required placeholder="Tuliskan pertanyaan atau pesan Anda."></textarea>
+                  <span class="form-hint" id="hitungPesanIsi">0/500</span>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-primary" type="submit">
+                    <svg><use href="#i-mail"></use></svg>
+                    <span>Kirim pesan</span>
+                  </button>
+                  <span class="form-status" id="statusPesan" role="status" aria-live="polite"></span>
+                </div>
+              </form>
+            </section>
+          </div>
+
+          <aside class="help-side" aria-label="Panduan singkat bantuan">
+            <div class="card help-side-card">
+              <h2>Sebelum mengirim</h2>
+              <ul class="help-tips">
+                <li>Sertakan komoditas dan kelas yang tampil pada hasil.</li>
+                <li>Sebutkan ciri gejala yang terlihat, bukan hanya nama penyakit.</li>
+                <li>Jangan menulis data pribadi sensitif atau foto orang lain.</li>
+                <li>Untuk kendala kamera, sebutkan peramban, perangkat, dan pesan yang muncul.</li>
+              </ul>
+              <div class="help-links">
+                <a class="btn btn-tonal btn-sm" href="#/panduan"><svg><use href="#i-book"></use></svg><span>Panduan</span></a>
+                <a class="btn btn-ghost btn-sm" href="#/batasan"><svg><use href="#i-shield"></use></svg><span>Batasan model</span></a>
+              </div>
+            </div>
+
+            <div class="card help-side-card">
+              <h2>Catatan tersimpan</h2>
+              <p class="help-draft"><b id="bantuanJumlah">0</b> catatan tersimpan.</p>
+              <button class="btn btn-danger btn-sm" id="bantuanBersihkan" type="button" disabled>
+                <svg><use href="#i-trash"></use></svg>
+                <span>Hapus draf</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <span>Capstone Teknik Informatika · Universitas Mercu Buana · 2026</span>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <svg><use href="#i-check"></use></svg>
+  <span id="toastText">—</span>
+</div>
+
+<!-- ================= DETAIL RIWAYAT ================= -->
+<div class="modal" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle" hidden>
+  <div class="modal-backdrop" data-history-close></div>
+  <div class="modal-card" role="document">
+    <button class="icon-btn modal-close" id="historyModalClose" type="button" aria-label="Tutup detail riwayat">
+      <svg><use href="#i-close"></use></svg>
+    </button>
+    <div class="history-detail">
+      <div class="history-detail-media" id="historyDetailMedia"></div>
+      <div class="history-detail-body">
+        <span class="chip chip-soft" id="historyDetailCrop">—</span>
+        <h2 id="historyModalTitle">—</h2>
+        <p class="history-detail-latin" id="historyDetailLatin"></p>
+        <div class="history-detail-score">
+          <b id="historyDetailScore">—</b>
+          <span>keyakinan model saat dipindai</span>
+        </div>
+        <dl class="history-detail-grid" id="historyDetailGrid"></dl>
+        <div class="history-detail-probs" id="historyDetailProbs"></div>
+        <p class="history-detail-note" id="historyDetailNote"></p>
+        <div class="history-detail-actions">
+          <a class="btn btn-primary btn-sm" id="historyDetailOpen" href="#/deteksi/cabai">
+            <svg><use href="#i-scan"></use></svg>Buka modul deteksi
+          </a>
+          <button class="btn btn-danger btn-sm" id="historyDetailDelete" type="button">
+            <svg><use href="#i-trash"></use></svg>Hapus entri
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= DETAIL REALTIME (XAI) ================= -->
+<dialog class="rt-dialog" id="rtDetailDialog" aria-labelledby="rtDetailTitle">
+  <div class="rt-dialog-head">
+    <div>
+      <p class="rt-dialog-kicker">Analisis detail</p>
+      <h2 id="rtDetailTitle">—</h2>
+    </div>
+    <button class="icon-btn" id="rtDetailClose" type="button" aria-label="Tutup analisis detail">
+      <svg><use href="#i-close"></use></svg>
+    </button>
+  </div>
+  <div class="rt-dialog-body">
+    <div class="rt-detail-visual">
+      <figure>
+        <img id="rtDetailCam" alt="Peta XAI pada frame yang dianalisis">
+        <figcaption id="rtDetailCamCap">Peta XAI</figcaption>
+      </figure>
+      <figure>
+        <img id="rtDetailOriginal" alt="Frame asli yang dianalisis">
+        <figcaption>Frame asli</figcaption>
+      </figure>
+    </div>
+    <div class="rt-detail-info">
+      <p class="rt-detail-label" id="rtDetailLabel">—</p>
+      <p class="rt-detail-latin" id="rtDetailLatin"></p>
+      <div class="rt-detail-conf">
+        <span id="rtDetailConf">—</span>
+        <div class="rt-detail-track"><i id="rtDetailConfBar" style="width:0%"></i></div>
+      </div>
+      <div class="rt-detail-probs" id="rtDetailProbs"></div>
+      <p class="rt-detail-meta" id="rtDetailMeta"></p>
+      <p class="rt-detail-note" id="rtDetailNote" hidden></p>
+    </div>
+  </div>
+</dialog>
+
+<script src="client_ai.js"></script>
+<script src="realtime.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

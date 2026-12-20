@@ -1,0 +1,157 @@
+from __future__ import annotations
+
+import io
+import json
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from PIL import Image, ImageOps
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+ARTEFAK_DIR = (BASE_DIR / "artifacts").resolve()
+KONFIG_PATH = (BASE_DIR / "config" / "models.json").resolve()
+
+app = FastAPI(title="PlantCare Data Science Engine", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+_LOCK = threading.Lock()
+_INTERPRETERS: dict[str, Any] = {}
+_KONFIG_CACHE: dict[str, Any] | None = None
+
+
+def _load_tflite_interpreter(model_path: Path):
+    for mod_name, attr in [
+        ("ai_edge_litert.interpreter", "Interpreter"),
+        ("tflite_runtime.interpreter", "Interpreter"),
+        ("tensorflow.lite.python.interpreter", "Interpreter"),
+    ]:
+        try:
+            module = __import__(mod_name, fromlist=[attr])
+            interp_cls = getattr(module, attr)
+            interp = interp_cls(model_path=str(model_path))
+            interp.allocate_tensors()
+            return interp
+        except Exception:
+            continue
+    raise RuntimeError("No TFLite runtime available (ai-edge-litert / tflite-runtime / tensorflow).")
+
+
+def _get_konfig() -> dict[str, Any]:
+    global _KONFIG_CACHE
+    if _KONFIG_CACHE is None:
+        if not KONFIG_PATH.exists():
+            return {"commodities": {}}
+        _KONFIG_CACHE = json.loads(KONFIG_PATH.read_text(encoding="utf-8"))
+    return _KONFIG_CACHE
+
+
+def _get_bundle(commodity: str) -> tuple[Any, list[str], dict[str, Any]]:
+    konfig = _get_konfig()
+    commodities = konfig.get("commodities", {})
+    if commodity not in commodities:
+        raise HTTPException(status_code=400, detail=f"Komoditas tidak dikenal: {commodity}")
+
+    info = commodities[commodity]
+    bundle_name = info.get("bundle") or f"{commodity}__{info.get('architecture', '')}"
+    bundle_dir = ARTEFAK_DIR / bundle_name
+    model_path = bundle_dir / "model.tflite"
+    labels_path = bundle_dir / "labels.json"
+    meta_path = bundle_dir / "meta.json"
+
+    if not model_path.exists():
+        raise HTTPException(status_code=404, detail=f"Model tidak ditemukan: {bundle_name}")
+
+    with _LOCK:
+        if bundle_name not in _INTERPRETERS:
+            _INTERPRETERS[bundle_name] = _load_tflite_interpreter(model_path)
+        interp = _INTERPRETERS[bundle_name]
+
+    labels = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.exists() else []
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+    return interp, labels, meta
+
+
+@app.get("/")
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "plantcare-data-science-engine"}
+
+
+@app.get("/api/health")
+def api_health():
+    konfig = _get_konfig()
+    return {
+        "ok": True,
+        "service": "plantcare-data-science-engine",
+        "commodities": list(konfig.get("commodities", {}).keys()),
+    }
+
+
+@app.get("/api/models")
+def api_models():
+    return _get_konfig()
+
+
+@app.post("/api/predict")
+async def api_predict(
+    image: UploadFile = File(...),
+    commodity: str = Form("cabai"),
+):
+    t0 = time.perf_counter()
+    raw = await image.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="File gambar kosong.")
+
+    interp, labels, meta = _get_bundle(commodity)
+    input_details = interp.get_input_details()[0]
+    output_details = interp.get_output_details()[0]
+    shape = input_details["shape"]
+    height, width = int(shape[1]), int(shape[2])
+
+    img = Image.open(io.BytesIO(raw))
+    img = ImageOps.exif_transpose(img).convert("RGB").resize((width, height), Image.Resampling.BILINEAR)
+    arr = np.asarray(img, dtype=np.float32)
+    if input_details["dtype"] == np.uint8:
+        arr = arr.astype(np.uint8)
+    else:
+        arr = arr / 255.0
+    arr = np.expand_dims(arr, axis=0)
+
+    with _LOCK:
+        interp.set_tensor(input_details["index"], arr)
+        interp.invoke()
+        logits = interp.get_tensor(output_details["index"])[0]
+
+    probs = logits.astype(np.float64)
+    if probs.min() < 0 or not np.isclose(probs.sum(), 1.0, atol=1e-2):
+        exp = np.exp(probs - np.max(probs))
+        probs = exp / exp.sum()
+
+    idx = int(np.argmax(probs))
+    label = labels[idx] if idx < len(labels) else str(idx)
+    confidence = float(probs[idx])
+    elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
+
+    return {
+        "ok": True,
+        "commodity": commodity,
+        "prediction": label,
+        "confidence": confidence,
+        "probabilities": {
+            (labels[i] if i < len(labels) else str(i)): float(probs[i])
+            for i in range(len(probs))
+        },
+        "latency_ms": elapsed_ms,
+        "model_meta": meta,
+    }
