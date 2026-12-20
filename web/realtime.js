@@ -1206,14 +1206,20 @@
       data.append("file", blob, "frame.jpg");
       data.append("commodity", crop);
 
-      const res = await fetch("api/predict", { method: "POST", body: data });
       let isi = null;
-      try { isi = await res.json(); } catch { /* bukan JSON */ }
-
-      if (!res.ok) {
-        throw new Error((isi && isi.error) || `Server menolak permintaan (${res.status}).`);
+      try {
+        const res = await fetch("api/predict", { method: "POST", body: data });
+        try { isi = await res.json(); } catch { /* bukan JSON */ }
+        if (!res.ok || !isi) {
+          throw new Error((isi && isi.error) || `Server menolak permintaan (${res.status}).`);
+        }
+      } catch (serverErr) {
+        if (window.PlantCareClientAI) {
+          isi = await window.PlantCareClientAI.predict(blob, crop);
+        } else {
+          throw serverErr;
+        }
       }
-      if (!isi) throw new Error("Server mengirim respons yang tidak dikenali.");
       if (!state.aktif) return;
 
       showDetail(isi, crop);

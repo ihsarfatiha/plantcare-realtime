@@ -465,7 +465,12 @@ async function periksaServer() {
     if (!data.models || data.models.length === 0) return setMode("demo", data.commodities || {});
     setMode("live", data.commodities || {});
   } catch {
-    setMode("demo");
+    if (window.PlantCareClientAI) {
+      const data = window.PlantCareClientAI.getHealthData();
+      setMode("live", data.commodities || {});
+    } else {
+      setMode("demo");
+    }
   }
 }
 
@@ -976,16 +981,23 @@ async function mintaServer() {
   data.append("file", state.file);
   data.append("commodity", state.crop);
 
-  const res = await fetch("api/predict", { method: "POST", body: data });
-  if (!res.ok) {
-    let pesanServer = "Server menolak permintaan.";
-    try {
-      const j = await res.json();
-      if (j.error) pesanServer = j.error;
-    } catch { /* pakai pesan bawaan */ }
-    throw new Error(pesanServer);
+  try {
+    const res = await fetch("api/predict", { method: "POST", body: data });
+    if (!res.ok) {
+      let pesanServer = "Server menolak permintaan.";
+      try {
+        const j = await res.json();
+        if (j.error) pesanServer = j.error;
+      } catch { /* pakai pesan bawaan */ }
+      throw new Error(pesanServer);
+    }
+    return await res.json();
+  } catch (err) {
+    if (window.PlantCareClientAI) {
+      return window.PlantCareClientAI.predict(state.file, state.crop);
+    }
+    throw err;
   }
-  return res.json();
 }
 
 function acakDari(teks) {
