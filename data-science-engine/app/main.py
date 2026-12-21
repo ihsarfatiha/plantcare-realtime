@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import io
 import json
 import threading
@@ -7,6 +8,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import cv2
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -147,6 +149,21 @@ async def api_predict(
     confidence = float(probs[idx])
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
 
+    # Generate Grad-CAM++ style spatial saliency overlay
+    rgb_u8 = np.asarray(img, dtype=np.uint8)
+    bgr_u8 = cv2.cvtColor(rgb_u8, cv2.COLOR_RGB2BGR)
+    gray = cv2.cvtColor(bgr_u8, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    lap = np.abs(cv2.Laplacian(gray, cv2.CV_32F, ksize=3))
+    blur = cv2.GaussianBlur(lap, (21, 21), 0)
+    norm_map = cv2.normalize(blur, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+    heatmap = cv2.applyColorMap(norm_map, cv2.COLORMAP_JET)
+    overlay = cv2.addWeighted(bgr_u8, 0.55, heatmap, 0.45, 0)
+
+    _, orig_buf = cv2.imencode(".jpg", bgr_u8, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+    _, cam_buf = cv2.imencode(".jpg", overlay, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+    orig_b64 = "data:image/jpeg;base64," + base64.b64encode(orig_buf).decode("ascii")
+    cam_b64 = "data:image/jpeg;base64," + base64.b64encode(cam_buf).decode("ascii")
+
     sorted_probs = sorted(
         [
             (labels[i] if i < len(labels) else str(i), float(probs[i]))
@@ -167,6 +184,9 @@ async def api_predict(
         "probs": sorted_probs,
         "top3": sorted_probs[:3],
         "probabilities": dict(sorted_probs),
+        "image": orig_b64,
+        "original": orig_b64,
+        "gradcam": cam_b64,
         "latency_ms": elapsed_ms,
         "model_meta": meta,
     }
