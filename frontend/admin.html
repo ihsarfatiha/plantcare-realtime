@@ -133,6 +133,24 @@
       <div id="status" style="color: var(--muted); margin-bottom: 14px;">Memuat data...</div>
       <div id="list" class="grid"></div>
     </div>
+
+    <div id="modalOverlay" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; z-index: 999; padding: 16px;">
+      <div class="card" style="width: 100%; max-width: 420px; gap: 12px;">
+        <h3 style="margin: 0;">Ubah Status</h3>
+        <label style="font-size: 0.85rem; color: var(--muted);">Status Peninjauan</label>
+        <select id="modalStatus" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #101612; color: var(--text);">
+          <option value="Sedang ditinjau">Sedang ditinjau</option>
+          <option value="Disetujui">Disetujui</option>
+          <option value="Ditolak">Ditolak</option>
+        </select>
+        <label style="font-size: 0.85rem; color: var(--muted);">Koreksi / Catatan</label>
+        <textarea id="modalNote" rows="3" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #101612; color: var(--text);"></textarea>
+        <div class="actions" style="justify-content: flex-end; margin-top: 6px;">
+          <button class="btn sec" id="modalCancel">Batal</button>
+          <button class="btn" id="modalSave">Simpan</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -185,22 +203,25 @@
         const conf = item.confidence != null ? `${(Number(item.confidence) * 100).toFixed(1)}%` : "-";
         const jenis = payload.jenis || (item.actual_label ? "banding" : "pesan");
         const sender = payload.nama ? ` · ${esc(payload.nama)}` : "";
+        const statusText = item.actual_label && ["Sedang ditinjau", "Disetujui", "Ditolak"].includes(item.actual_label)
+          ? item.actual_label
+          : "Sedang ditinjau";
 
         return `
           <div class="card">
             <div class="meta">
               <span class="badge">${esc(jenis === "pesan" ? "Pesan" : (item.commodity || "Banding"))}</span>
-              <span>${esc(waktu)}${sender}</span>
+              <span class="badge" style="background:#242b27; color:#e8f0eb;">${esc(statusText)}</span>
             </div>
+            <div style="font-size: 0.78rem; color: var(--muted);">${esc(waktu)}${sender}</div>
             ${imgSrc ? `<img class="thumb" src="${esc(imgSrc)}" alt="Foto feedback" />` : ""}
             ${jenis === "pesan"
               ? `<div class="row"><b>Topik:</b> ${esc(item.predicted_label || payload.topik)}</div>`
-              : `<div class="row"><b>Prediksi:</b> ${esc(item.predicted_label)} (${esc(conf)})</div>
-                 <div class="row"><b>Koreksi:</b> ${esc(item.actual_label)}</div>`
+              : `<div class="row"><b>Prediksi:</b> ${esc(item.predicted_label)} (${esc(conf)})</div>`
             }
             ${item.message ? `<div class="msg">${esc(item.message)}</div>` : ""}
             <div class="actions" style="margin-top: 6px;">
-              <button class="btn sec" style="padding: 6px 10px; font-size: 0.8rem;" onclick="editItem(${item.id})">Edit</button>
+              <button class="btn sec" style="padding: 6px 10px; font-size: 0.8rem;" onclick="openModal(${item.id})">Tinjau / Setujui</button>
               <button class="btn sec" style="padding: 6px 10px; font-size: 0.8rem; color: #ff6b6b;" onclick="deleteItem(${item.id})">Hapus</button>
             </div>
           </div>
@@ -270,25 +291,47 @@
       }
     }
 
-    async function editItem(id) {
+    const modalOverlay = document.getElementById("modalOverlay");
+    const modalStatus = document.getElementById("modalStatus");
+    const modalNote = document.getElementById("modalNote");
+    const modalCancel = document.getElementById("modalCancel");
+    const modalSave = document.getElementById("modalSave");
+    let editingId = null;
+
+    function openModal(id) {
       const item = allItems.find((x) => x.id === id);
       if (!item) return;
-      const actual_label = prompt("Koreksi / Label Benar:", item.actual_label || "");
-      if (actual_label === null) return;
-      const message = prompt("Pesan / Catatan:", item.message || "");
-      if (message === null) return;
+      editingId = id;
+      modalStatus.value = ["Sedang ditinjau", "Disetujui", "Ditolak"].includes(item.actual_label)
+        ? item.actual_label
+        : "Sedang ditinjau";
+      modalNote.value = item.message || "";
+      modalOverlay.style.display = "flex";
+    }
 
+    modalCancel.addEventListener("click", () => {
+      modalOverlay.style.display = "none";
+      editingId = null;
+    });
+
+    modalSave.addEventListener("click", async () => {
+      if (!editingId) return;
       const token = sessionStorage.getItem("pc_admin_token") || "";
-      const res = await fetch(`/api/feedback/${id}`, {
+      const res = await fetch(`/api/feedback/${editingId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ actual_label, message }),
+        body: JSON.stringify({
+          actual_label: modalStatus.value,
+          message: modalNote.value,
+        }),
       });
+      modalOverlay.style.display = "none";
+      editingId = null;
       if (res.ok) loadFeedback();
-    }
+    });
 
     async function deleteItem(id) {
       if (!confirm("Hapus data ini?")) return;
