@@ -125,6 +125,11 @@
     </div>
 
     <div id="adminContent" style="display: none;">
+      <div class="actions" style="margin-bottom: 16px;">
+        <button class="btn tab-btn" data-tab="all">Semua</button>
+        <button class="btn sec tab-btn" data-tab="banding">Ajukan Banding Hasil</button>
+        <button class="btn sec tab-btn" data-tab="pesan">Kirim Pesan</button>
+      </div>
       <div id="status" style="color: var(--muted); margin-bottom: 14px;">Memuat data...</div>
       <div id="list" class="grid"></div>
     </div>
@@ -140,6 +145,64 @@
     const listEl = document.getElementById("list");
     const statusEl = document.getElementById("status");
     const refreshBtn = document.getElementById("refreshBtn");
+    let allItems = [];
+    let currentTab = "all";
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentTab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.toggle("sec", b !== btn);
+        });
+        renderItems();
+      });
+    });
+
+    function renderItems() {
+      const filtered = allItems.filter((item) => {
+        let payload = {};
+        try {
+          payload = typeof item.payload === "string" ? JSON.parse(item.payload) : (item.payload || {});
+        } catch {}
+        const jenis = payload.jenis || (item.actual_label ? "banding" : "pesan");
+        if (currentTab === "all") return true;
+        return jenis === currentTab;
+      });
+
+      statusEl.textContent = `Menampilkan ${filtered.length} dari ${allItems.length} data`;
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="empty">Belum ada data pada kategori ini.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((item) => {
+        let payload = {};
+        try {
+          payload = typeof item.payload === "string" ? JSON.parse(item.payload) : (item.payload || {});
+        } catch {}
+        const imgSrc = payload.image || payload.foto || payload.preview || "";
+        const waktu = item.created_at ? new Date(item.created_at).toLocaleString("id-ID") : "-";
+        const conf = item.confidence != null ? `${(Number(item.confidence) * 100).toFixed(1)}%` : "-";
+        const jenis = payload.jenis || (item.actual_label ? "banding" : "pesan");
+        const sender = payload.nama ? ` · ${esc(payload.nama)}` : "";
+
+        return `
+          <div class="card">
+            <div class="meta">
+              <span class="badge">${esc(jenis === "pesan" ? "Pesan" : (item.commodity || "Banding"))}</span>
+              <span>${esc(waktu)}${sender}</span>
+            </div>
+            ${imgSrc ? `<img class="thumb" src="${esc(imgSrc)}" alt="Foto feedback" />` : ""}
+            ${jenis === "pesan"
+              ? `<div class="row"><b>Topik:</b> ${esc(item.predicted_label || payload.topik)}</div>`
+              : `<div class="row"><b>Prediksi:</b> ${esc(item.predicted_label)} (${esc(conf)})</div>
+                 <div class="row"><b>Koreksi:</b> ${esc(item.actual_label)}</div>`
+            }
+            ${item.message ? `<div class="msg">${esc(item.message)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
 
     function showAdmin() {
       loginBox.style.display = "none";
@@ -196,36 +259,8 @@
           return;
         }
         const data = await res.json();
-        const items = Array.isArray(data.items) ? data.items : [];
-        statusEl.textContent = `Total ${items.length} feedback terbaru`;
-
-        if (!items.length) {
-          listEl.innerHTML = '<div class="empty">Belum ada feedback yang masuk.</div>';
-          return;
-        }
-
-        listEl.innerHTML = items.map((item) => {
-          let payload = {};
-          try {
-            payload = typeof item.payload === "string" ? JSON.parse(item.payload) : (item.payload || {});
-          } catch {}
-          const imgSrc = payload.image || payload.foto || payload.preview || "";
-          const waktu = item.created_at ? new Date(item.created_at).toLocaleString("id-ID") : "-";
-          const conf = item.confidence != null ? `${(Number(item.confidence) * 100).toFixed(1)}%` : "-";
-
-          return `
-            <div class="card">
-              <div class="meta">
-                <span class="badge">${esc(item.commodity || "umum")}</span>
-                <span>${esc(waktu)}</span>
-              </div>
-              ${imgSrc ? `<img class="thumb" src="${esc(imgSrc)}" alt="Foto feedback" />` : ""}
-              <div class="row"><b>Prediksi:</b> ${esc(item.predicted_label)} (${esc(conf)})</div>
-              <div class="row"><b>Koreksi:</b> ${esc(item.actual_label)}</div>
-              ${item.message ? `<div class="msg">${esc(item.message)}</div>` : ""}
-            </div>
-          `;
-        }).join("");
+        allItems = Array.isArray(data.items) ? data.items : [];
+        renderItems();
       } catch (err) {
         statusEl.textContent = "Gagal memuat data: " + (err.message || err);
       }
