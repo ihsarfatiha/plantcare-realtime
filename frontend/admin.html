@@ -4,110 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Feedback — PlantCare AI</title>
-  <style>
-    :root {
-      --bg: #0f1411;
-      --card: #161d19;
-      --border: #25332b;
-      --text: #e8f0eb;
-      --muted: #93a69b;
-      --accent: #38c172;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 24px;
-    }
-    .wrap { max-width: 1100px; margin: 0 auto; }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 24px;
-    }
-    h1 { margin: 0; font-size: 1.5rem; }
-    .actions { display: flex; gap: 10px; }
-    button, a.btn {
-      background: var(--accent);
-      color: #08120c;
-      border: none;
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      font-size: 0.9rem;
-    }
-    a.btn.sec {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 16px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .badge {
-      background: #1f3327;
-      color: var(--accent);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 600;
-      text-transform: capitalize;
-    }
-    .row { font-size: 0.92rem; }
-    .row b { color: var(--muted); font-weight: 500; }
-    .msg {
-      background: #101612;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 0.9rem;
-      white-space: pre-wrap;
-    }
-    img.thumb {
-      width: 100%;
-      max-height: 200px;
-      object-fit: cover;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-    .empty {
-      color: var(--muted);
-      text-align: center;
-      padding: 48px 16px;
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-    }
-  </style>
+  <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
   <div class="wrap">
     <header>
-      <div>
+      <div class="brand">
         <h1>Admin Feedback &amp; Banding</h1>
-        <small style="color: var(--muted)">Data tersimpan di Supabase PostgreSQL</small>
+        <small>Data tersimpan di Supabase PostgreSQL</small>
       </div>
       <div class="actions">
         <a class="btn sec" href="/">Kembali ke Web</a>
@@ -115,238 +19,44 @@
       </div>
     </header>
 
-    <div id="loginBox" class="card" style="max-width: 380px; margin: 48px auto;">
-      <h2 style="margin: 0 0 8px 0; font-size: 1.2rem;">Login Admin</h2>
-      <small style="color: var(--muted); display: block; margin-bottom: 12px;">Masukkan username dan password admin</small>
-      <input id="userIn" type="text" placeholder="Username" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #101612; color: var(--text);" />
-      <input id="passIn" type="password" placeholder="Password" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #101612; color: var(--text);" />
-      <div id="loginErr" style="color: #ff6b6b; font-size: 0.85rem; display: none;">Username atau password salah.</div>
-      <button id="loginBtn" style="margin-top: 4px;">Masuk</button>
+    <div id="loginBox" class="card login-card">
+      <h2>Login Admin</h2>
+      <small>Masukkan username dan password admin</small>
+      <input id="userIn" type="text" placeholder="Username" />
+      <input id="passIn" type="password" placeholder="Password" />
+      <div id="loginErr" class="err-text">Username atau password salah.</div>
+      <button id="loginBtn">Masuk</button>
     </div>
 
     <div id="adminContent" style="display: none;">
-      <div class="actions" style="margin-bottom: 16px;">
-        <button class="btn tab-btn" data-tab="all">Semua</button>
-        <button class="btn sec tab-btn" data-tab="banding">Ajukan Banding Hasil</button>
-        <button class="btn sec tab-btn" data-tab="pesan">Kirim Pesan</button>
+      <div class="tabs">
+        <button class="tab-btn" data-tab="all">Semua</button>
+        <button class="sec tab-btn" data-tab="banding">Ajukan Banding Hasil</button>
+        <button class="sec tab-btn" data-tab="pesan">Kirim Pesan</button>
       </div>
-      <div id="status" style="color: var(--muted); margin-bottom: 14px;">Memuat data...</div>
+      <div id="status" class="status-bar">Memuat data...</div>
       <div id="list" class="grid"></div>
     </div>
 
-    <div id="modalOverlay" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; z-index: 999; padding: 16px;">
-      <div class="card" style="width: 100%; max-width: 420px; gap: 12px;">
-        <h3 style="margin: 0;">Ubah Status</h3>
-        <label style="font-size: 0.85rem; color: var(--muted);">Status Peninjauan</label>
-        <select id="modalStatus" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #101612; color: var(--text);">
+    <div id="modalOverlay" class="modal-overlay">
+      <div class="card modal-card">
+        <h3>Ubah Status</h3>
+        <label class="modal-label" for="modalStatus">Status Peninjauan</label>
+        <select id="modalStatus">
           <option value="Sedang ditinjau">Sedang ditinjau</option>
           <option value="Disetujui">Disetujui</option>
           <option value="Ditolak">Ditolak</option>
         </select>
-        <label style="font-size: 0.85rem; color: var(--muted);">Koreksi / Catatan</label>
-        <textarea id="modalNote" rows="3" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #101612; color: var(--text);"></textarea>
-        <div class="actions" style="justify-content: flex-end; margin-top: 6px;">
-          <button class="btn sec" id="modalCancel">Batal</button>
-          <button class="btn" id="modalSave">Simpan</button>
+        <label class="modal-label" for="modalNote">Koreksi / Catatan</label>
+        <textarea id="modalNote" rows="3"></textarea>
+        <div class="modal-actions">
+          <button class="sec" id="modalCancel">Batal</button>
+          <button id="modalSave">Simpan</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script>
-    const loginBox = document.getElementById("loginBox");
-    const adminContent = document.getElementById("adminContent");
-    const loginBtn = document.getElementById("loginBtn");
-    const loginErr = document.getElementById("loginErr");
-    const userIn = document.getElementById("userIn");
-    const passIn = document.getElementById("passIn");
-    const listEl = document.getElementById("list");
-    const statusEl = document.getElementById("status");
-    const refreshBtn = document.getElementById("refreshBtn");
-    let allItems = [];
-    let currentTab = "all";
-
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentTab = btn.dataset.tab;
-        document.querySelectorAll(".tab-btn").forEach((b) => {
-          b.classList.toggle("sec", b !== btn);
-        });
-        renderItems();
-      });
-    });
-
-    function renderItems() {
-      const filtered = allItems.filter((item) => {
-        let payload = {};
-        try {
-          payload = typeof item.payload === "string" ? JSON.parse(item.payload) : (item.payload || {});
-        } catch {}
-        const jenis = payload.jenis || (item.actual_label ? "banding" : "pesan");
-        if (currentTab === "all") return true;
-        return jenis === currentTab;
-      });
-
-      statusEl.textContent = `Menampilkan ${filtered.length} dari ${allItems.length} data`;
-      if (!filtered.length) {
-        listEl.innerHTML = '<div class="empty">Belum ada data pada kategori ini.</div>';
-        return;
-      }
-
-      listEl.innerHTML = filtered.map((item) => {
-        let payload = {};
-        try {
-          payload = typeof item.payload === "string" ? JSON.parse(item.payload) : (item.payload || {});
-        } catch {}
-        const imgSrc = payload.image || payload.foto || payload.preview || "";
-        const waktu = item.created_at ? new Date(item.created_at).toLocaleString("id-ID") : "-";
-        const conf = item.confidence != null ? `${(Number(item.confidence) * 100).toFixed(1)}%` : "-";
-        const jenis = payload.jenis || (item.actual_label ? "banding" : "pesan");
-        const sender = payload.nama ? ` · ${esc(payload.nama)}` : "";
-        const statusText = item.actual_label && ["Sedang ditinjau", "Disetujui", "Ditolak"].includes(item.actual_label)
-          ? item.actual_label
-          : "Sedang ditinjau";
-
-        return `
-          <div class="card">
-            <div class="meta">
-              <span class="badge">${esc(jenis === "pesan" ? "Pesan" : (item.commodity || "Banding"))}</span>
-              <span class="badge" style="background:#242b27; color:#e8f0eb;">${esc(statusText)}</span>
-            </div>
-            <div style="font-size: 0.78rem; color: var(--muted);">${esc(waktu)}${sender}</div>
-            ${imgSrc ? `<img class="thumb" src="${esc(imgSrc)}" alt="Foto feedback" />` : ""}
-            ${jenis === "pesan"
-              ? `<div class="row"><b>Topik:</b> ${esc(item.predicted_label || payload.topik)}</div>`
-              : `<div class="row"><b>Prediksi:</b> ${esc(item.predicted_label)} (${esc(conf)})</div>`
-            }
-            ${item.message ? `<div class="msg">${esc(item.message)}</div>` : ""}
-            <div class="actions" style="margin-top: 6px;">
-              <button class="btn sec" style="padding: 6px 10px; font-size: 0.8rem;" onclick="openModal(${item.id})">Tinjau / Setujui</button>
-              <button class="btn sec" style="padding: 6px 10px; font-size: 0.8rem; color: #ff6b6b;" onclick="deleteItem(${item.id})">Hapus</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function showAdmin() {
-      loginBox.style.display = "none";
-      adminContent.style.display = "block";
-      loadFeedback();
-    }
-
-    loginBtn.addEventListener("click", async () => {
-      loginErr.style.display = "none";
-      try {
-        const res = await fetch("/api/admin/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: userIn.value.trim(),
-            password: passIn.value,
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.token) {
-          loginErr.style.display = "block";
-          return;
-        }
-        sessionStorage.setItem("pc_admin_token", data.token);
-        showAdmin();
-      } catch {
-        loginErr.style.display = "block";
-      }
-    });
-
-    passIn.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") loginBtn.click();
-    });
-
-    function esc(s) {
-      return String(s ?? "-").replace(/[&<>"']/g, (c) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[c]));
-    }
-
-    async function loadFeedback() {
-      statusEl.textContent = "Memuat data...";
-      listEl.innerHTML = "";
-      try {
-        const token = sessionStorage.getItem("pc_admin_token") || "";
-        const res = await fetch("/api/feedback", {
-          cache: "no-store",
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.status === 401) {
-          sessionStorage.removeItem("pc_admin_token");
-          adminContent.style.display = "none";
-          loginBox.style.display = "flex";
-          return;
-        }
-        const data = await res.json();
-        allItems = Array.isArray(data.items) ? data.items : [];
-        renderItems();
-      } catch (err) {
-        statusEl.textContent = "Gagal memuat data: " + (err.message || err);
-      }
-    }
-
-    const modalOverlay = document.getElementById("modalOverlay");
-    const modalStatus = document.getElementById("modalStatus");
-    const modalNote = document.getElementById("modalNote");
-    const modalCancel = document.getElementById("modalCancel");
-    const modalSave = document.getElementById("modalSave");
-    let editingId = null;
-
-    function openModal(id) {
-      const item = allItems.find((x) => x.id === id);
-      if (!item) return;
-      editingId = id;
-      modalStatus.value = ["Sedang ditinjau", "Disetujui", "Ditolak"].includes(item.actual_label)
-        ? item.actual_label
-        : "Sedang ditinjau";
-      modalNote.value = item.message || "";
-      modalOverlay.style.display = "flex";
-    }
-
-    modalCancel.addEventListener("click", () => {
-      modalOverlay.style.display = "none";
-      editingId = null;
-    });
-
-    modalSave.addEventListener("click", async () => {
-      if (!editingId) return;
-      const token = sessionStorage.getItem("pc_admin_token") || "";
-      const res = await fetch(`/api/feedback/${editingId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          actual_label: modalStatus.value,
-          message: modalNote.value,
-        }),
-      });
-      modalOverlay.style.display = "none";
-      editingId = null;
-      if (res.ok) loadFeedback();
-    });
-
-    async function deleteItem(id) {
-      if (!confirm("Hapus data ini?")) return;
-      const token = sessionStorage.getItem("pc_admin_token") || "";
-      const res = await fetch(`/api/feedback/${id}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) loadFeedback();
-    }
-
-    refreshBtn.addEventListener("click", loadFeedback);
-    if (sessionStorage.getItem("pc_admin_token")) {
-      showAdmin();
-    }
-  </script>
+  <script src="admin.js"></script>
 </body>
 </html>
