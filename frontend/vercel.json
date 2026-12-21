@@ -9,6 +9,10 @@
       "destination": "https://backend-beryl-two-48.vercel.app/api/feedback"
     },
     {
+      "source": "/api/feedback/(.*)",
+      "destination": "https://backend-beryl-two-48.vercel.app/api/feedback/$1"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "https://data-science-engine-umber.vercel.app/api/$1"
     },

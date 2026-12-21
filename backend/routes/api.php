@@ -87,3 +87,28 @@ Route::post('/feedback', function (Request $request) {
         'message' => 'Feedback tersimpan ke database.',
     ], 201);
 });
+
+Route::put('/feedback/{id}', function (Request $request, int $id) {
+    if (! verifyAdminToken($request->header('Authorization'))) {
+        return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
+    }
+
+    $updated = DB::table('feedback')
+        ->where('id', $id)
+        ->update([
+            'actual_label' => $request->input('actual_label'),
+            'message' => $request->input('message'),
+            'updated_at' => now(),
+        ]);
+
+    return response()->json(['ok' => (bool) $updated]);
+});
+
+Route::delete('/feedback/{id}', function (Request $request, int $id) {
+    if (! verifyAdminToken($request->header('Authorization'))) {
+        return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
+    }
+
+    $deleted = DB::table('feedback')->where('id', $id)->delete();
+    return response()->json(['ok' => (bool) $deleted]);
+});

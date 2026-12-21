@@ -199,6 +199,10 @@
                  <div class="row"><b>Koreksi:</b> ${esc(item.actual_label)}</div>`
             }
             ${item.message ? `<div class="msg">${esc(item.message)}</div>` : ""}
+            <div class="actions" style="margin-top: 6px;">
+              <button class="btn sec" style="padding: 6px 10px; font-size: 0.8rem;" onclick="editItem(${item.id})">Edit</button>
+              <button class="btn sec" style="padding: 6px 10px; font-size: 0.8rem; color: #ff6b6b;" onclick="deleteItem(${item.id})">Hapus</button>
+            </div>
           </div>
         `;
       }).join("");
@@ -264,6 +268,36 @@
       } catch (err) {
         statusEl.textContent = "Gagal memuat data: " + (err.message || err);
       }
+    }
+
+    async function editItem(id) {
+      const item = allItems.find((x) => x.id === id);
+      if (!item) return;
+      const actual_label = prompt("Koreksi / Label Benar:", item.actual_label || "");
+      if (actual_label === null) return;
+      const message = prompt("Pesan / Catatan:", item.message || "");
+      if (message === null) return;
+
+      const token = sessionStorage.getItem("pc_admin_token") || "";
+      const res = await fetch(`/api/feedback/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ actual_label, message }),
+      });
+      if (res.ok) loadFeedback();
+    }
+
+    async function deleteItem(id) {
+      if (!confirm("Hapus data ini?")) return;
+      const token = sessionStorage.getItem("pc_admin_token") || "";
+      const res = await fetch(`/api/feedback/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) loadFeedback();
     }
 
     refreshBtn.addEventListener("click", loadFeedback);
