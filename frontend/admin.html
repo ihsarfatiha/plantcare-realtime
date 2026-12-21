@@ -115,14 +115,54 @@
       </div>
     </header>
 
-    <div id="status" style="color: var(--muted); margin-bottom: 14px;">Memuat data...</div>
-    <div id="list" class="grid"></div>
+    <div id="loginBox" class="card" style="max-width: 380px; margin: 48px auto;">
+      <h2 style="margin: 0 0 8px 0; font-size: 1.2rem;">Login Admin</h2>
+      <small style="color: var(--muted); display: block; margin-bottom: 12px;">Masukkan username dan password admin</small>
+      <input id="userIn" type="text" placeholder="Username" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #101612; color: var(--text);" />
+      <input id="passIn" type="password" placeholder="Password" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #101612; color: var(--text);" />
+      <div id="loginErr" style="color: #ff6b6b; font-size: 0.85rem; display: none;">Username atau password salah.</div>
+      <button id="loginBtn" style="margin-top: 4px;">Masuk</button>
+    </div>
+
+    <div id="adminContent" style="display: none;">
+      <div id="status" style="color: var(--muted); margin-bottom: 14px;">Memuat data...</div>
+      <div id="list" class="grid"></div>
+    </div>
   </div>
 
   <script>
+    const ADMIN_USER = "admin";
+    const ADMIN_PASS = "plantcare2026";
+
+    const loginBox = document.getElementById("loginBox");
+    const adminContent = document.getElementById("adminContent");
+    const loginBtn = document.getElementById("loginBtn");
+    const loginErr = document.getElementById("loginErr");
+    const userIn = document.getElementById("userIn");
+    const passIn = document.getElementById("passIn");
     const listEl = document.getElementById("list");
     const statusEl = document.getElementById("status");
     const refreshBtn = document.getElementById("refreshBtn");
+
+    function showAdmin() {
+      loginBox.style.display = "none";
+      adminContent.style.display = "block";
+      loadFeedback();
+    }
+
+    loginBtn.addEventListener("click", () => {
+      if (userIn.value.trim() === ADMIN_USER && passIn.value === ADMIN_PASS) {
+        sessionStorage.setItem("pc_admin_auth", "1");
+        loginErr.style.display = "none";
+        showAdmin();
+      } else {
+        loginErr.style.display = "block";
+      }
+    });
+
+    passIn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") loginBtn.click();
+    });
 
     function esc(s) {
       return String(s ?? "-").replace(/[&<>"']/g, (c) => ({
@@ -172,7 +212,9 @@
     }
 
     refreshBtn.addEventListener("click", loadFeedback);
-    loadFeedback();
+    if (sessionStorage.getItem("pc_admin_auth") === "1") {
+      showAdmin();
+    }
   </script>
 </body>
 </html>
