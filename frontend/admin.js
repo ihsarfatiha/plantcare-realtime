@@ -21,7 +21,8 @@ let zoomScale = 1;
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem("pc_admin_theme", theme);
-  themeBtn.textContent = theme === "light" ? "Tema: Terang" : "Tema: Gelap";
+  const label = themeBtn.querySelector("span");
+  if (label) label.textContent = theme === "light" ? "Terang" : "Gelap";
 }
 
 applyTheme(localStorage.getItem("pc_admin_theme") || "dark");
