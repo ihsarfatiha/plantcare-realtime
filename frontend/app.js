@@ -1707,10 +1707,24 @@ if (el.feedbackToggle) {
     el.feedbackError.hidden = true;
 
     try {
+      let fotoKecil = h.original || h.image || "";
+      if (!fotoKecil && el.preview && el.preview.src && el.preview.naturalWidth) {
+        try {
+          const c = document.createElement("canvas");
+          const maxS = 320;
+          const r = Math.min(1, maxS / Math.max(el.preview.naturalWidth, el.preview.naturalHeight));
+          c.width = Math.round(el.preview.naturalWidth * r);
+          c.height = Math.round(el.preview.naturalHeight * r);
+          c.getContext("2d").drawImage(el.preview, 0, 0, c.width, c.height);
+          fotoKecil = c.toDataURL("image/jpeg", 0.75);
+        } catch {}
+      }
+
       const res = await fetch("api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          jenis: "banding",
           crop: state.crop,
           label_model: h.label,
           kelas_model: h.kelas || "",
@@ -1719,6 +1733,7 @@ if (el.feedbackToggle) {
           metode: h.metode || "",
           label_benar: pilihan,
           catatan: el.feedbackNote.value,
+          image: fotoKecil,
           demo: h.model === "demo",
         }),
       });
