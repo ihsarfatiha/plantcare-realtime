@@ -1931,6 +1931,18 @@ function pasangFormBantuan(form, jenis, status, pesanSukses) {
     });
 
     simpanBantuan(jenis, data);
+    fetch("api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jenis,
+        commodity: data.komoditas || "",
+        predicted_label: data.kelas_model || data.topik || "",
+        actual_label: data.kelas_benar || "",
+        message: data.alasan || data.pesan || "",
+        ...data,
+      }),
+    }).catch(() => {});
     form.reset();
     form.querySelectorAll("textarea").forEach((field) => {
       field.dispatchEvent(new Event("input"));
