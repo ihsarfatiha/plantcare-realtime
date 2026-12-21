@@ -91,10 +91,12 @@ def health():
 @app.get("/api/health")
 def api_health():
     konfig = _get_konfig()
+    commodities = konfig.get("commodities", {})
     return {
         "ok": True,
         "service": "plantcare-data-science-engine",
-        "commodities": list(konfig.get("commodities", {}).keys()),
+        "models": list(commodities.keys()),
+        "commodities": commodities,
     }
 
 
@@ -105,11 +107,15 @@ def api_models():
 
 @app.post("/api/predict")
 async def api_predict(
-    image: UploadFile = File(...),
+    file: UploadFile | None = File(None),
+    image: UploadFile | None = File(None),
     commodity: str = Form("cabai"),
 ):
+    upload = file or image
+    if upload is None:
+        raise HTTPException(status_code=400, detail="File gambar tidak ditemukan.")
     t0 = time.perf_counter()
-    raw = await image.read()
+    raw = await upload.read()
     if not raw:
         raise HTTPException(status_code=400, detail="File gambar kosong.")
 
