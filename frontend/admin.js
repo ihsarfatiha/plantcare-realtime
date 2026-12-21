@@ -7,6 +7,48 @@ const passIn = document.getElementById("passIn");
 const listEl = document.getElementById("list");
 const statusEl = document.getElementById("status");
 const refreshBtn = document.getElementById("refreshBtn");
+const themeBtn = document.getElementById("themeBtn");
+
+const imgOverlay = document.getElementById("imgOverlay");
+const imgPreview = document.getElementById("imgPreview");
+const zoomOutBtn = document.getElementById("zoomOutBtn");
+const zoomInBtn = document.getElementById("zoomInBtn");
+const zoomResetBtn = document.getElementById("zoomResetBtn");
+const imgCloseBtn = document.getElementById("imgCloseBtn");
+const zoomLabel = document.getElementById("zoomLabel");
+let zoomScale = 1;
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("pc_admin_theme", theme);
+  themeBtn.textContent = theme === "light" ? "Tema: Terang" : "Tema: Gelap";
+}
+
+applyTheme(localStorage.getItem("pc_admin_theme") || "dark");
+themeBtn.addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  applyTheme(cur === "dark" ? "light" : "dark");
+});
+
+function setZoom(scale) {
+  zoomScale = Math.min(4, Math.max(0.5, scale));
+  imgPreview.style.transform = `scale(${zoomScale})`;
+  zoomLabel.textContent = `${Math.round(zoomScale * 100)}%`;
+}
+
+window.openImg = function (src) {
+  imgPreview.src = src;
+  setZoom(1);
+  imgOverlay.style.display = "flex";
+};
+
+zoomInBtn.addEventListener("click", () => setZoom(zoomScale + 0.25));
+zoomOutBtn.addEventListener("click", () => setZoom(zoomScale - 0.25));
+zoomResetBtn.addEventListener("click", () => setZoom(1));
+imgCloseBtn.addEventListener("click", () => { imgOverlay.style.display = "none"; });
+imgOverlay.addEventListener("click", (e) => {
+  if (e.target === imgOverlay) imgOverlay.style.display = "none";
+});
 
 const modalOverlay = document.getElementById("modalOverlay");
 const modalStatus = document.getElementById("modalStatus");
@@ -114,7 +156,7 @@ function renderItems() {
           <span class="badge status ${statusClass}">${esc(statusText)}</span>
         </div>
         <div class="time">${esc(waktu)}${sender}</div>
-        ${imgSrc ? `<img class="thumb" src="${esc(imgSrc)}" alt="Foto feedback" />` : ""}
+        ${imgSrc ? `<img class="thumb" src="${esc(imgSrc)}" alt="Foto feedback" onclick="openImg(this.src)" />` : ""}
         ${jenis === "pesan"
           ? `<div class="row"><b>Topik:</b> ${esc(item.predicted_label || payload.topik)}</div>`
           : `<div class="row"><b>Prediksi:</b> ${esc(item.predicted_label)} (${esc(conf)})</div>`

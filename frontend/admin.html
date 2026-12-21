@@ -14,6 +14,7 @@
         <small>Data tersimpan di Supabase PostgreSQL</small>
       </div>
       <div class="actions">
+        <button class="sec" id="themeBtn" title="Ganti Tema">Tema: Gelap</button>
         <a class="btn sec" href="/">Kembali ke Web</a>
         <button id="refreshBtn">Muat Ulang</button>
       </div>
@@ -52,6 +53,20 @@
         <div class="modal-actions">
           <button class="sec" id="modalCancel">Batal</button>
           <button id="modalSave">Simpan</button>
+        </div>
+      </div>
+    </div>
+    <div id="imgOverlay" class="modal-overlay">
+      <div class="img-viewer">
+        <div class="img-toolbar">
+          <button class="sec sm" id="zoomOutBtn">− Zoom Out</button>
+          <span id="zoomLabel" class="zoom-label">100%</span>
+          <button class="sec sm" id="zoomInBtn">+ Zoom In</button>
+          <button class="sec sm" id="zoomResetBtn">Reset</button>
+          <button class="danger sm" id="imgCloseBtn">Tutup</button>
+        </div>
+        <div class="img-stage">
+          <img id="imgPreview" src="" alt="Preview" />
         </div>
       </div>
     </div>
