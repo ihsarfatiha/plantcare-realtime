@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/admin/login",
+      "destination": "https://backend-beryl-two-48.vercel.app/api/admin/login"
+    },
+    {
       "source": "/api/feedback",
       "destination": "https://backend-beryl-two-48.vercel.app/api/feedback"
     },

@@ -131,9 +131,6 @@
   </div>
 
   <script>
-    const ADMIN_USER = "admin";
-    const ADMIN_PASS = "plantcare2026";
-
     const loginBox = document.getElementById("loginBox");
     const adminContent = document.getElementById("adminContent");
     const loginBtn = document.getElementById("loginBtn");
@@ -150,12 +147,25 @@
       loadFeedback();
     }
 
-    loginBtn.addEventListener("click", () => {
-      if (userIn.value.trim() === ADMIN_USER && passIn.value === ADMIN_PASS) {
-        sessionStorage.setItem("pc_admin_auth", "1");
-        loginErr.style.display = "none";
+    loginBtn.addEventListener("click", async () => {
+      loginErr.style.display = "none";
+      try {
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: userIn.value.trim(),
+            password: passIn.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.token) {
+          loginErr.style.display = "block";
+          return;
+        }
+        sessionStorage.setItem("pc_admin_token", data.token);
         showAdmin();
-      } else {
+      } catch {
         loginErr.style.display = "block";
       }
     });
@@ -174,7 +184,17 @@
       statusEl.textContent = "Memuat data...";
       listEl.innerHTML = "";
       try {
-        const res = await fetch("/api/feedback", { cache: "no-store" });
+        const token = sessionStorage.getItem("pc_admin_token") || "";
+        const res = await fetch("/api/feedback", {
+          cache: "no-store",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          sessionStorage.removeItem("pc_admin_token");
+          adminContent.style.display = "none";
+          loginBox.style.display = "flex";
+          return;
+        }
         const data = await res.json();
         const items = Array.isArray(data.items) ? data.items : [];
         statusEl.textContent = `Total ${items.length} feedback terbaru`;
@@ -212,7 +232,7 @@
     }
 
     refreshBtn.addEventListener("click", loadFeedback);
-    if (sessionStorage.getItem("pc_admin_auth") === "1") {
+    if (sessionStorage.getItem("pc_admin_token")) {
       showAdmin();
     }
   </script>

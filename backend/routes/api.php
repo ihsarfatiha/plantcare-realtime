@@ -4,7 +4,58 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/feedback', function () {
+function makeAdminToken(string $username): string
+{
+    $secret = config('app.key') ?: 'plantcare-fallback-secret';
+    $payload = base64_encode(json_encode([
+        'u' => $username,
+        'exp' => time() + 86400,
+    ]));
+    $sig = hash_hmac('sha256', $payload, $secret);
+    return $payload.'.'.$sig;
+}
+
+function verifyAdminToken(?string $authHeader): bool
+{
+    if (! $authHeader || ! str_starts_with($authHeader, 'Bearer ')) {
+        return false;
+    }
+    $token = substr($authHeader, 7);
+    $parts = explode('.', $token, 2);
+    if (count($parts) !== 2) {
+        return false;
+    }
+    [$payload, $sig] = $parts;
+    $secret = config('app.key') ?: 'plantcare-fallback-secret';
+    if (! hash_equals(hash_hmac('sha256', $payload, $secret), $sig)) {
+        return false;
+    }
+    $data = json_decode(base64_decode($payload), true);
+    return is_array($data) && ($data['exp'] ?? 0) > time();
+}
+
+Route::post('/admin/login', function (Request $request) {
+    $user = (string) $request->input('username', '');
+    $pass = (string) $request->input('password', '');
+
+    $expectedUser = env('ADMIN_USER', 'admin');
+    $expectedPass = env('ADMIN_PASS', 'plantcare2026');
+
+    if (! hash_equals($expectedUser, $user) || ! hash_equals($expectedPass, $pass)) {
+        return response()->json(['ok' => false, 'message' => 'Username atau password salah.'], 401);
+    }
+
+    return response()->json([
+        'ok' => true,
+        'token' => makeAdminToken($user),
+    ]);
+});
+
+Route::get('/feedback', function (Request $request) {
+    if (! verifyAdminToken($request->header('Authorization'))) {
+        return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
+    }
+
     $items = DB::table('feedback')
         ->orderByDesc('id')
         ->limit(50)
