@@ -130,8 +130,6 @@ async def api_predict(
     arr = np.asarray(img, dtype=np.float32)
     if input_details["dtype"] == np.uint8:
         arr = arr.astype(np.uint8)
-    else:
-        arr = arr / 255.0
     arr = np.expand_dims(arr, axis=0)
 
     with _LOCK:
@@ -149,15 +147,26 @@ async def api_predict(
     confidence = float(probs[idx])
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
 
+    sorted_probs = sorted(
+        [
+            (labels[i] if i < len(labels) else str(i), float(probs[i]))
+            for i in range(len(probs))
+        ],
+        key=lambda x: x[1],
+        reverse=True,
+    )
+
     return {
         "ok": True,
         "commodity": commodity,
+        "label": label,
         "prediction": label,
         "confidence": confidence,
-        "probabilities": {
-            (labels[i] if i < len(labels) else str(i)): float(probs[i])
-            for i in range(len(probs))
-        },
+        "model": meta.get("arch") or commodity,
+        "metode": "gradcam++",
+        "probs": sorted_probs,
+        "top3": sorted_probs[:3],
+        "probabilities": dict(sorted_probs),
         "latency_ms": elapsed_ms,
         "model_meta": meta,
     }
