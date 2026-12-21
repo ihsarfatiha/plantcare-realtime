@@ -38,8 +38,8 @@ Route::post('/admin/login', function (Request $request) {
     $user = (string) $request->input('username', '');
     $pass = (string) $request->input('password', '');
 
-    $expectedUser = env('ADMIN_USER', 'admin');
-    $expectedPass = env('ADMIN_PASS', 'plantcare2026');
+    $expectedUser = env('ADMIN_USER') ?: 'admin';
+    $expectedPass = env('ADMIN_PASS') ?: 'plantcare2026';
 
     if (! hash_equals($expectedUser, $user) || ! hash_equals($expectedPass, $pass)) {
         return response()->json(['ok' => false, 'message' => 'Username atau password salah.'], 401);
@@ -71,9 +71,9 @@ Route::post('/feedback', function (Request $request) {
     $data = $request->all();
 
     $id = DB::table('feedback')->insertGetId([
-        'commodity' => $data['commodity'] ?? ($data['komoditas'] ?? null),
-        'predicted_label' => $data['predicted_label'] ?? ($data['prediksi'] ?? ($data['label'] ?? null)),
-        'actual_label' => $data['actual_label'] ?? ($data['koreksi'] ?? ($data['seharusnya'] ?? null)),
+        'commodity' => $data['commodity'] ?? ($data['crop'] ?? ($data['komoditas'] ?? null)),
+        'predicted_label' => $data['predicted_label'] ?? ($data['label_model'] ?? ($data['prediksi'] ?? ($data['label'] ?? null))),
+        'actual_label' => $data['actual_label'] ?? ($data['label_benar'] ?? ($data['koreksi'] ?? ($data['seharusnya'] ?? null))),
         'confidence' => isset($data['confidence']) ? (float) $data['confidence'] : null,
         'message' => $data['message'] ?? ($data['pesan'] ?? ($data['catatan'] ?? null)),
         'payload' => json_encode($data),
