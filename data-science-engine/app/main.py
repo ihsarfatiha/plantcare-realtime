@@ -129,7 +129,20 @@ async def api_predict(
 
     img = Image.open(io.BytesIO(raw))
     img = ImageOps.exif_transpose(img).convert("RGB").resize((width, height), Image.Resampling.BILINEAR)
-    arr = np.asarray(img, dtype=np.float32)
+    rgb_u8 = np.asarray(img, dtype=np.uint8)
+    bgr_u8 = cv2.cvtColor(rgb_u8, cv2.COLOR_RGB2BGR)
+
+    # Deteksi apakah gambar mengandung daun (rasio piksel hijau/kuning-kehijauan di ruang HSV)
+    hsv = cv2.cvtColor(bgr_u8, cv2.COLOR_BGR2HSV)
+    leaf_mask = cv2.inRange(hsv, np.array([18, 30, 25]), np.array([98, 255, 255]))
+    leaf_ratio = float(np.count_nonzero(leaf_mask)) / float(leaf_mask.size)
+    if leaf_ratio < 0.08:
+        raise HTTPException(
+            status_code=400,
+            detail="Daun tidak ditemukan pada gambar. Unggah foto daun yang jelas.",
+        )
+
+    arr = rgb_u8.astype(np.float32)
     if input_details["dtype"] == np.uint8:
         arr = arr.astype(np.uint8)
     arr = np.expand_dims(arr, axis=0)
@@ -156,8 +169,6 @@ async def api_predict(
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
 
     # Generate Grad-CAM++ style spatial saliency overlay
-    rgb_u8 = np.asarray(img, dtype=np.uint8)
-    bgr_u8 = cv2.cvtColor(rgb_u8, cv2.COLOR_RGB2BGR)
     gray = cv2.cvtColor(bgr_u8, cv2.COLOR_BGR2GRAY).astype(np.float32)
     lap = np.abs(cv2.Laplacian(gray, cv2.CV_32F, ksize=3))
     blur = cv2.GaussianBlur(lap, (21, 21), 0)

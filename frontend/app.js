@@ -954,23 +954,25 @@ async function mintaServer() {
   data.append("file", state.file);
   data.append("commodity", state.crop);
 
+  let res;
   try {
-    const res = await fetch("api/predict", { method: "POST", body: data });
-    if (!res.ok) {
-      let pesanServer = "Server menolak permintaan.";
-      try {
-        const j = await res.json();
-        if (j.error) pesanServer = j.error;
-      } catch { /* pakai pesan bawaan */ }
-      throw new Error(pesanServer);
-    }
-    return await res.json();
+    res = await fetch("api/predict", { method: "POST", body: data });
   } catch (err) {
     if (window.PlantCareClientAI) {
       return window.PlantCareClientAI.predict(state.file, state.crop);
     }
     throw err;
   }
+
+  if (!res.ok) {
+    let pesanServer = "Server menolak permintaan.";
+    try {
+      const j = await res.json();
+      if (j.error || j.detail) pesanServer = j.error || j.detail;
+    } catch { /* pakai pesan bawaan */ }
+    throw new Error(pesanServer);
+  }
+  return await res.json();
 }
 
 function acakDari(teks) {
