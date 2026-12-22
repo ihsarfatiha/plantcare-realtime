@@ -156,26 +156,19 @@ const PANDUAN = {
 const el = {
   modeChip: document.getElementById("modeChip"),
   modeChipText: document.getElementById("modeChipText"),
-  topbarNote: document.getElementById("topbarNote"),
-  dashModeChip: document.getElementById("dashModeChip"),
   engineDot: document.getElementById("engineDot"),
   engineTitle: document.getElementById("engineTitle"),
-  engineText: document.getElementById("engineText"),
 
   statModel: document.getElementById("statModel"),
-  statModelFoot: document.getElementById("statModelFoot"),
   statAcc: document.getElementById("statAcc"),
   statClasses: document.getElementById("statClasses"),
-  todayLabel: document.getElementById("todayLabel"),
 
   moduleGrid: document.getElementById("moduleGrid"),
 
-  cropKicker: document.getElementById("cropKicker"),
   cropTitle: document.getElementById("cropTitle"),
   cropSub: document.getElementById("cropSub"),
   cropAcc: document.getElementById("cropAcc"),
   cropModel: document.getElementById("cropModel"),
-  cropClassesLine: document.getElementById("cropClassesLine"),
 
   dropzone: document.getElementById("dropzone"),
   preview: document.getElementById("preview"),
@@ -481,8 +474,7 @@ function setMode(mode, models = {}) {
   state.mode = mode;
   state.models = mode === "live" ? (models || {}) : {};
 
-  const kunci = Object.keys(state.models);
-  const jumlah = kunci.length;
+  const jumlah = Object.keys(state.models).length;
 
   el.modeChip.classList.remove("is-demo", "is-busy", "is-live");
   el.engineDot.classList.remove("is-live", "is-demo");
@@ -490,30 +482,17 @@ function setMode(mode, models = {}) {
   if (mode === "live") {
     el.modeChip.classList.add("is-live");
     el.modeChipText.textContent = "Engine AI aktif";
-    el.topbarNote.textContent = jumlah
-      ? `${jumlah} model terpasang`
-      : "Belum ada model terpasang";
     el.engineDot.classList.add("is-live");
     el.engineTitle.textContent = jumlah ? "Engine AI aktif" : "Model belum terpasang";
-    el.engineText.textContent = jumlah
-      ? `${jumlah} komoditas siap dianalisis (${kunci.join(", ")})`
-      : "Model belum tersedia di server";
-    el.dashModeChip.lastElementChild.textContent = jumlah ? "Model siap" : "Tanpa model";
   } else {
     el.modeChip.classList.add("is-demo");
     el.modeChipText.textContent = "Mode pratinjau (tanpa server)";
-    el.topbarNote.textContent = "Mode pratinjau · jalankan app.py untuk inferensi TFLite";
     el.engineDot.classList.add("is-demo");
     el.engineTitle.textContent = "Mode pratinjau";
-    el.engineText.textContent = "Jalankan python app.py di folder web untuk inferensi live";
-    el.dashModeChip.lastElementChild.textContent = "Data contoh";
   }
 
   const live = mode === "live";
   el.statModel.textContent = String(live ? jumlah : 0);
-  el.statModelFoot.textContent = live
-    ? (jumlah ? kunci.map((k) => KOMODITAS[k]?.nama || k).join(", ") : "Tidak ada model di registry")
-    : "Server model tidak terjangkau";
   if (el.statAcc) {
     el.statAcc.innerHTML = ["cabai", "kentang", "terong"].map((k) => {
       const model = live ? state.models[k] : null;
@@ -539,10 +518,6 @@ function svgIkon(crop) {
 }
 
 function gambarDashboard() {
-  el.todayLabel.textContent = new Intl.DateTimeFormat("id-ID", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric",
-  }).format(new Date());
-
   document.querySelectorAll(".module").forEach((kartu) => {
     const kunci = kartu.dataset.commodity;
     const info = KOMODITAS[kunci];
@@ -643,7 +618,7 @@ function gambarHalamanRiwayat() {
       : "Belum ada pemindaian tersimpan";
     el.historyEmptyText.textContent = tersaring
       ? "Pilih komoditas lain, atau tampilkan kembali seluruh riwayat."
-      : "Buka salah satu modul deteksi, unggah daun, lalu jalankan analisis. Setiap hasil akan muncul di sini.";
+      : "Pilih modul deteksi, unggah daun, lalu jalankan analisis.";
     el.historyEmptyStart.hidden = tersaring;
     el.historyEmptyReset.hidden = !tersaring;
   }
@@ -825,20 +800,14 @@ function perbaruiKunciGulir() {
 function gambarKepalaDeteksi() {
   const info = KOMODITAS[state.crop];
   const model = state.mode === "live" ? state.models[state.crop] : null;
-  const metode = model ? labelMetode(model.xai) : "Grad-CAM++";
 
-  el.cropKicker.textContent = `Modul agronomi ${info.nama.toLowerCase()}`;
   el.cropTitle.textContent = `Deteksi penyakit daun ${info.nama.toLowerCase()}`;
-  el.cropSub.textContent = `${info.latin} — unggah satu foto daun untuk melihat diagnosis dan peta ${metode}.`;
+  el.cropSub.textContent = info.latin;
 
   el.cropAcc.textContent = model?.acc ? `${angka(model.acc * 100)}%` : "—";
   el.cropModel.textContent = model
-    ? `${model.arch || "model"} · ${model.mode || "float32"}`
+    ? (model.arch || "model")
     : (state.mode === "live" ? "belum terpasang" : "demo");
-
-  el.cropClassesLine.textContent = model?.classes?.length
-    ? `${model.classes.length} kelas: ${model.classes.join(" · ")}`
-    : `Kelas contoh: ${info.garisKelas}`;
 
   if (!state.file) el.fileChip.textContent = "belum ada berkas";
 }
@@ -875,6 +844,7 @@ function pasangBerkas(file) {
   el.fileName.textContent = potong(file.name, 34);
   el.fileDetail.textContent = `${kb.toLocaleString("id-ID")} KB · menunggu dimensi`;
   el.fileChip.textContent = `${kb.toLocaleString("id-ID")} KB`;
+  el.hudMeta.hidden = false;
   el.hudMeta.textContent = potong(file.name, 30);
 
   el.preview.onload = () => {
@@ -903,7 +873,8 @@ function bersihkanBerkas(beriPesan = true) {
   el.fileRow.hidden = true;
   el.fileInput.value = "";
   el.fileChip.textContent = "belum ada berkas";
-  el.hudMeta.textContent = "menunggu foto";
+  el.hudMeta.hidden = true;
+  el.hudMeta.textContent = "";
   el.result.hidden = true;
   el.emptyResult.hidden = false;
   el.resultChip.textContent = "belum ada hasil";

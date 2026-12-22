@@ -88,7 +88,6 @@
         <span class="engine-dot" id="engineDot" aria-hidden="true"></span>
         <div>
           <strong id="engineTitle">Memeriksa model</strong>
-          <span id="engineText">menghubungi server lokal…</span>
         </div>
       </div>
     </div>
@@ -104,7 +103,6 @@
 
       <div class="topbar-left">
         <span class="chip chip-live" id="modeChip"><i aria-hidden="true"></i><span id="modeChipText">memeriksa…</span></span>
-        <span class="topbar-note" id="topbarNote">Menghubungi server model</span>
       </div>
 
       <div class="topbar-right">
@@ -126,15 +124,11 @@
       <section class="view" data-view="dashboard" hidden>
         <div class="page-head">
           <div>
-            <p class="kicker"><span id="todayLabel">—</span> · Sistem klasifikasi terpadu</p>
             <h1>Pantau kesehatan daun, tiga komoditas.</h1>
             <p class="page-sub">
-              Unggah satu foto daun cabai, terong, atau kentang. Hasil berisi probabilitas
-              setiap kelas dan peta Grad-CAM++.
+              Unggah satu foto daun cabai, terong, atau kentang untuk melihat diagnosis
+              dan peta Grad-CAM++.
             </p>
-          </div>
-          <div class="page-head-side">
-            <span class="chip chip-soft" id="dashModeChip"><svg><use href="#i-scan"></use></svg><span>memeriksa</span></span>
           </div>
         </div>
 
@@ -145,7 +139,6 @@
               <p class="stat-value"><span id="statModel">0</span><small>/ 3 komoditas</small></p>
             </div>
             <span class="stat-icon"><svg><use href="#i-flask"></use></svg></span>
-            <p class="stat-foot" id="statModelFoot">Menunggu pemeriksaan server</p>
           </article>
           <article class="card stat stat-acc">
             <div>
@@ -157,24 +150,18 @@
               </ul>
             </div>
             <span class="stat-icon"><svg><use href="#i-chart"></use></svg></span>
-            <p class="stat-foot">Dataset uji terpisah tiap komoditas</p>
           </article>
           <article class="card stat">
             <div>
               <p class="stat-label">Kelas terdaftar</p>
-              <p class="stat-value"><span id="statClasses">0</span><small>label</small></p>
+              <p class="stat-value"><span id="statClasses">0</span></p>
             </div>
             <span class="stat-icon"><svg class="ikon-daun"></svg></span>
-            <p class="stat-foot">Gabungan seluruh komoditas</p>
           </article>
         </div>
 
         <div class="section-head">
-          <div>
-            <p class="kicker kicker-green">Modul analitik</p>
-            <h2>Pilih komoditas untuk mulai deteksi</h2>
-          </div>
-          <span class="section-note"><i aria-hidden="true"></i> Model dilatih terpisah per komoditas</span>
+          <h2>Pilih komoditas untuk mulai deteksi</h2>
         </div>
 
         <div class="module-grid" id="moduleGrid">
@@ -191,7 +178,7 @@
                 <h3>Deteksi Daun Cabai</h3>
                 <svg class="module-glyph ikon-cabai" aria-hidden="true"></svg>
               </div>
-              <p class="module-desc">6 kelas: Anthracnose, Bacterial Spot, Cercospora, Curl Virus, Leaf Curl, dan Healthy Leaf (MobileNetV3-Small).</p>
+              <p class="module-desc">6 kelas · MobileNetV3-Small</p>
               <ul class="tag-list" data-classes></ul>
               <a class="btn btn-tonal" href="#/deteksi/cabai">
                 <span>Mulai deteksi cabai</span>
@@ -212,7 +199,7 @@
                 <h3>Deteksi Daun Kentang</h3>
                 <svg class="module-glyph ikon-kentang" aria-hidden="true"></svg>
               </div>
-              <p class="module-desc">3 kelas: Early Blight, Late Blight, dan Healthy pada daun kentang (EfficientNetV2-B0).</p>
+              <p class="module-desc">3 kelas · EfficientNetV2-B0</p>
               <ul class="tag-list" data-classes></ul>
               <a class="btn btn-tonal" href="#/deteksi/kentang">
                 <span>Mulai deteksi kentang</span>
@@ -233,7 +220,7 @@
                 <h3>Deteksi Daun Terong</h3>
                 <svg class="module-glyph ikon-terong" aria-hidden="true"></svg>
               </div>
-              <p class="module-desc">6 kelas: Alternaria, Cercospora, Downy Mildew, Phomopsis Blight, Powdery Mildew, dan Healthy (MobileNetV3-Large).</p>
+              <p class="module-desc">6 kelas · MobileNetV3-Large</p>
               <ul class="tag-list" data-classes></ul>
               <a class="btn btn-tonal" href="#/deteksi/terong">
                 <span>Mulai deteksi terong</span>
@@ -249,11 +236,10 @@
       <section class="view" data-view="riwayat" hidden>
         <div class="page-head">
           <div>
-            <p class="kicker kicker-green">Arsip lokal</p>
             <h1>Riwayat pemindaian.</h1>
             <p class="page-sub">
-              Semua analisis yang Anda jalankan tersimpan di peramban ini. Saring menurut
-              komoditas, buka detail hasil, atau ekspor catatan untuk lampiran laporan.
+              Semua analisis tersimpan di peramban ini. Saring menurut komoditas, buka detail,
+              atau ekspor catatan.
             </p>
           </div>
           <div class="page-head-side">
@@ -284,8 +270,7 @@
             <span class="history-empty-icon"><svg><use href="#i-history"></use></svg></span>
             <h2 id="historyEmptyTitle">Belum ada pemindaian tersimpan</h2>
             <p id="historyEmptyText">
-              Buka salah satu modul deteksi, unggah daun, lalu jalankan analisis.
-              Setiap hasil akan muncul di sini.
+              Pilih modul deteksi, unggah daun, lalu jalankan analisis.
             </p>
             <a class="btn btn-primary btn-sm" id="historyEmptyStart" href="#/deteksi/cabai">Mulai deteksi cabai</a>
             <button class="btn btn-tonal btn-sm" id="historyEmptyReset" type="button" hidden>Tampilkan semua</button>
@@ -293,7 +278,7 @@
 
           <div class="panel-foot">
             <svg><use href="#i-shield"></use></svg>
-            <span>Riwayat tidak meninggalkan peramban ini. Ekspor CSV/JSON membuat berkas lokal berisi waktu, kelas, keyakinan, dan model.</span>
+            <span>Riwayat hanya tersimpan di peramban ini.</span>
           </div>
         </div>
       </section>
@@ -302,7 +287,6 @@
       <section class="view" data-view="deteksi" hidden>
         <div class="page-head page-head-tight">
           <div>
-            <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span><span id="cropKicker">Modul agronomi</span></p>
             <h1 id="cropTitle">Deteksi penyakit daun</h1>
             <p class="page-sub" id="cropSub">—</p>
           </div>
@@ -345,7 +329,6 @@
                 <svg><use href="#i-scan"></use></svg>
                 <div>
                   <h2>Ruang pindai visual</h2>
-                  <p id="cropClassesLine">—</p>
                 </div>
               </div>
               <span class="chip chip-ghost" id="fileChip">belum ada berkas</span>
@@ -360,8 +343,7 @@
               <span class="corner bl" aria-hidden="true"></span>
               <span class="corner br" aria-hidden="true"></span>
 
-              <span class="hud hud-top" aria-hidden="true"><i></i> PRATINJAU SAMPEL</span>
-              <span class="hud hud-bottom" id="hudMeta" aria-hidden="true">menunggu foto</span>
+              <span class="hud hud-bottom" id="hudMeta" aria-hidden="true" hidden></span>
 
               <div class="scanner-empty" id="scannerEmpty">
                 <span class="scanner-icon"><svg><use href="#i-upload"></use></svg></span>
@@ -410,7 +392,6 @@
                 <svg><use href="#i-flask"></use></svg>
                 <div>
                   <h2>Hasil diagnosis</h2>
-                  <p>Semua kelas, keyakinan, dan peta XAI</p>
                 </div>
               </div>
               <span class="chip chip-ghost" id="resultChip">belum ada hasil</span>
@@ -427,7 +408,7 @@
                 <span><svg class="ikon-daun" aria-hidden="true"></svg></span>
               </div>
               <h3>Belum ada daun yang dianalisis</h3>
-              <p>Unggah foto di panel kiri, lalu jalankan analisis.</p>
+              <p>Unggah foto daun, lalu jalankan analisis.</p>
             </div>
 
             <div class="result" id="result" hidden aria-live="polite">
@@ -534,9 +515,7 @@
             <div class="panel-title">
               <svg><use href="#i-camera"></use></svg>
               <div>
-                <span class="rt-kicker"><span class="kicker-dot" aria-hidden="true"></span> On-device · kamera</span>
                 <h2 id="rtPanelTitle">Deteksi realtime kamera</h2>
-                <p>Pratinjau penyakit daun langsung di perangkat untuk komoditas yang sedang dipilih. Tidak ada frame yang dikirim sampai Anda menekan analisis detail.</p>
               </div>
             </div>
             <div class="rt-head-tags" aria-label="Status mesin di perangkat">
@@ -607,7 +586,7 @@
                   <svg aria-hidden="true"><use href="#i-scan"></use></svg><span id="rtDetailText">Analisis detail · Grad-CAM++</span>
                 </button>
               </div>
-              <p class="rt-hint">Pratinjau berjalan di perangkat. Analisis detail mengirim satu frame ke server untuk menghitung peta Grad-CAM++ dan menampilkan hasil lengkap.</p>
+              <p class="rt-hint">Pratinjau berjalan di perangkat. Analisis detail mengirim satu frame ke server.</p>
             </div>
 
             <aside class="rt-side" aria-label="Bacaan realtime">
@@ -627,7 +606,6 @@
                   <span class="rt-tag" id="rtQualityTag">—</span>
                 </div>
                 <div class="rt-quality" id="rtQualityRows"></div>
-                <p class="rt-note">Diperiksa tiap frame: area daun, ketajaman, dan rentang cahaya. Frame bermasalah tidak dikunci menjadi label.</p>
               </section>
 
               <section class="rt-card">
@@ -652,7 +630,6 @@
                     <option value="30">30 fps</option>
                   </select>
                 </label>
-                <p class="rt-note">Multi-thread aktif bila halaman terisolasi; jika tidak, WASM tetap berjalan satu thread. Turunkan target fps untuk menghemat baterai.</p>
               </section>
 
               <section class="rt-card">
@@ -673,7 +650,6 @@
       <section class="view" data-view="panduan" hidden>
         <div class="page-head">
           <div>
-            <p class="kicker kicker-green">Panduan</p>
             <h1>Tiga langkah, satu daun.</h1>
             <p class="page-sub">Alur pemindaian lewat foto maupun kamera realtime, dan hal yang perlu Anda siapkan sebelum memotret.</p>
           </div>
@@ -739,7 +715,6 @@
       <section class="view" data-view="batasan" hidden>
         <div class="page-head">
           <div>
-            <p class="kicker kicker-green">Batasan model</p>
             <h1>Yang perlu diketahui sebelum percaya.</h1>
             <p class="page-sub">
               Model ini diuji pada dataset yang terbatas. Angka akurasi dilaporkan bersama
@@ -809,7 +784,6 @@
       <section class="view" data-view="bantuan" hidden>
         <div class="page-head">
           <div>
-            <p class="kicker kicker-green">Bantuan</p>
             <h1>Tanyakan, bandingkan, atau kirim pesan.</h1>
             <p class="page-sub">
               Temukan jawaban cepat seputar analisis foto dan kamera realtime, ajukan banding atas

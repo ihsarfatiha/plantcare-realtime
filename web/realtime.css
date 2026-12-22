@@ -16,20 +16,8 @@
   flex-wrap: wrap;
 }
 
-.rt-panel-head .panel-title { align-items: flex-start; }
-.rt-panel-head .panel-title > svg { flex: none; margin-top: 2px; }
-
-.rt-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 3px;
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--secondary);
-}
+.rt-panel-head .panel-title { align-items: center; }
+.rt-panel-head .panel-title > svg { flex: none; }
 
 .rt-panel-head h2 {
   font-family: var(--font-head);
@@ -38,14 +26,6 @@
   letter-spacing: -.02em;
   line-height: 1.2;
   color: var(--ink);
-}
-
-.rt-panel-head p {
-  margin-top: 4px;
-  max-width: 62ch;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--muted);
 }
 
 .rt-head-tags {
@@ -372,12 +352,6 @@
   max-width: 74ch;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--muted);
-}
-.rt-note {
-  margin-top: 9px;
-  font-size: 12.5px;
-  line-height: 1.5;
   color: var(--muted);
 }
 
@@ -769,8 +743,11 @@ body.rt-dialog-open { overflow: hidden; }
 }
 
 @media (max-width: 700px) {
-  .rt-panel { padding: 16px; }
-  .rt-panel-head { margin-bottom: 12px; }
+  .rt-panel { margin-top: 12px; padding: 13px; }
+  .rt-panel-head { margin-bottom: 10px; gap: 8px; }
+  .rt-panel-head h2 { font-size: 18px; }
+  .rt-head-tags { gap: 5px; padding-top: 0; }
+  .rt-chip { min-height: 26px; padding: 3px 9px; font-size: 11.5px; }
   .rt-title-br { display: none; }
   .rt-stage { aspect-ratio: 4 / 3; border-radius: 14px; }
   .rt-stage-bottom { flex-direction: column; align-items: stretch; gap: 9px; padding: 11px 12px; }
@@ -778,11 +755,13 @@ body.rt-dialog-open { overflow: hidden; }
   .rt-conf { flex-direction: row; align-items: center; gap: 9px; }
   .rt-conf-track { flex: 1; width: auto; }
   .rt-conf small { display: none; }
-  .rt-controls .btn { flex: 1 1 auto; }
+  .rt-controls .btn { flex: 1 1 auto; padding: 10px 12px; font-size: 13.5px; }
   .rt-controls #rtDetail { margin-left: 0; flex-basis: 100%; }
   .rt-camera-pick { flex: 1 1 100%; max-width: none; }
   .rt-camera-pick select { flex: 1; max-width: none; }
-  .rt-side { grid-template-columns: 1fr; }
+  .rt-hint { font-size: 12px; }
+  .rt-card { padding: 11px 12px; }
+  .rt-side { grid-template-columns: 1fr; gap: 8px; }
   .rt-dialog-body { grid-template-columns: 1fr; padding: 14px; }
   .rt-dialog-head { padding: 14px; }
 }

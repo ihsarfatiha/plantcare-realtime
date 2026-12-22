@@ -2,10 +2,10 @@
 
 Folder ini berisi **32 tangkapan layar asli** aplikasi web PlantCare AI (`web/`, disajikan oleh `app.py`) yang mencakup setiap fitur utama beserta keadaan pentingnya. Berkas dinamai dengan nomor urut agar mudah dirujuk dari laporan atau presentasi.
 
-- **Tanggal pengambilan:** 17 Desember 2026
+- **Tanggal pengambilan:** 22 Desember 2026
 - **Sumber:** `http://127.0.0.1:8000/` (server Flask lokal; `python app.py` dari folder `web/`)
 - **Peramban:** Chrome headless (`--headless=new`), profil baru tanpa ekstensi, skala 1×
-- **Ukuran desktop:** 1440×1000 px; panel realtime 1440×1320 px; halaman panjang (Dashboard, Panduan, Batasan Model) disamakan dengan tinggi konten agar sidebar tampil penuh
+- **Ukuran desktop:** 1440×1000 px; panel realtime 1440×1320 px; halaman panjang (Panduan, Batasan Model) disamakan dengan tinggi konten agar sidebar tampil penuh
 - **Ukuran ponsel:** 390×844 px (emulasi perangkat mobile)
 - **Tema:** terang sebagai bawaan; mode gelap diaktifkan lewat tombol tema di topbar
 - **Kamera realtime:** kamera palsu Chrome (`--use-fake-device-for-media-stream`) dengan video uji daun cabai; inferensi berjalan on-device memakai TensorFlow.js + TFLite WebAssembly (1 thread)
@@ -17,8 +17,8 @@ Folder ini berisi **32 tangkapan layar asli** aplikasi web PlantCare AI (`web/`,
 
 | Berkas | Fitur / keadaan | Rute | Ukuran |
 | --- | --- | --- | --- |
-| `01-dashboard-terang.png` | Dashboard mode terang: statistik model (3 model, akurasi per komoditas: Cabai 98,2%, Kentang 99,3%, Terong 87,3%; 15 kelas), tiga kartu komoditas, sidebar, dan footer | `#/dashboard` | 1440×1092 |
-| `02-dashboard-gelap.png` | Dashboard mode gelap (palet hijau Material 3), tema tersimpan di `localStorage` | `#/dashboard` | 1440×1092 |
+| `01-dashboard-terang.png` | Dashboard mode terang: statistik model (3 model, akurasi per komoditas: Cabai 98,2%, Kentang 99,3%, Terong 87,3%; 15 kelas), tiga kartu komoditas, sidebar, dan footer | `#/dashboard` | 1440×1000 |
+| `02-dashboard-gelap.png` | Dashboard mode gelap (palet hijau Material 3), tema tersimpan di `localStorage` | `#/dashboard` | 1440×1000 |
 | `03-dashboard-ponsel.png` | Dashboard pada layar ponsel 390 px | `#/dashboard` | 390×844 |
 | `04-menu-ponsel.png` | Menu navigasi ponsel terbuka (tombol menu + scrim) | `#/dashboard` | 390×844 |
 
@@ -26,7 +26,7 @@ Folder ini berisi **32 tangkapan layar asli** aplikasi web PlantCare AI (`web/`,
 
 | Berkas | Fitur / keadaan | Rute | Ukuran |
 | --- | --- | --- | --- |
-| `05-deteksi-cabai-idle.png` | Halaman Deteksi Daun Cabai kondisi awal: ruang pindai kosong, hasil belum ada | `#/deteksi/cabai` | 1440×1099 |
+| `05-deteksi-cabai-idle.png` | Halaman Deteksi Daun Cabai kondisi awal: ruang pindai kosong, hasil belum ada | `#/deteksi/cabai` | 1440×909 |
 | `06-deteksi-cabai-hasil.png` | Hasil analisis foto daun cabai (`testing_cabai.jpg`): *Bercak Bakteri* 96,6% ("Gejala terdeteksi"), model MobileNetV3-Small | `#/deteksi/cabai` | 1440×1000 |
 | `07-deteksi-kentang-hasil.png` | Hasil analisis foto daun kentang (`testing_kentang.jpg`): *Daun Sehat* 59,7% ("Sehat"), model EfficientNetV2-B0 | `#/deteksi/kentang` | 1440×1000 |
 | `08-deteksi-terong-hasil.png` | Hasil analisis foto daun terong (`testing_terong.jpg`): *Bercak Daun Cercospora* 99,9% ("Gejala terdeteksi"), model MobileNetV3-Large | `#/deteksi/terong` | 1440×1000 |
@@ -42,7 +42,7 @@ Folder ini berisi **32 tangkapan layar asli** aplikasi web PlantCare AI (`web/`,
 | Berkas | Fitur / keadaan | Rute | Ukuran |
 | --- | --- | --- | --- |
 | `15-realtime-idle.png` | Panel "Deteksi realtime kamera" sebelum kamera dimulai: ruang pratinjau, probabilitas, kualitas frame, kinerja, riwayat sesi (kosong) | `#/deteksi/cabai` | 1440×1320 |
-| `16-realtime-kamera-aktif.png` | Kamera aktif (cabai): label "Belum yakin" 49,5% (keyakinan < 55%), probabilitas 6 kelas, kualitas frame, kinerja (14 fps, 16,3 ms, WASM 1 thread), riwayat sesi | `#/deteksi/cabai` | 1440×1320 |
+| `16-realtime-kamera-aktif.png` | Kamera aktif (cabai): label "Belum yakin" 49,5% (keyakinan < 55%), probabilitas 6 kelas, kualitas frame, kinerja (±13–14 fps, ±15–16 ms, WASM 1 thread), riwayat sesi | `#/deteksi/cabai` | 1440×1320 |
 | `17-realtime-analisis-detail.png` | Dialog "Analisis detail · Grad-CAM++" untuk satu frame kamera (dikirim ke `/api/predict` hanya saat tombol ditekan) | `#/deteksi/cabai` | 1440×1000 |
 | `18-realtime-terong-terkunci.png` | Kamera aktif (terong): label terkunci *Bercak Daun Cercospora* 90,6% ("Terkunci") dan 1 hasil tersimpan di riwayat sesi | `#/deteksi/terong` | 1440×1320 |
 | `19-realtime-mode-gelap.png` | Panel realtime dengan kamera aktif pada mode gelap | `#/deteksi/terong` | 1440×1320 |
@@ -62,8 +62,8 @@ Folder ini berisi **32 tangkapan layar asli** aplikasi web PlantCare AI (`web/`,
 
 | Berkas | Fitur / keadaan | Rute | Ukuran |
 | --- | --- | --- | --- |
-| `26-panduan.png` | Halaman Panduan: tiga langkah utama dan kartu "Memakai kamera realtime" (halaman penuh) | `#/panduan` | 1440×1193 |
-| `27-batasan-model.png` | Halaman Batasan Model: tiga kartu batas pratinjau kamera realtime dan cara membaca angka akurasi (halaman penuh) | `#/batasan` | 1440×1172 |
+| `26-panduan.png` | Halaman Panduan: tiga langkah utama dan kartu "Memakai kamera realtime" (halaman penuh) | `#/panduan` | 1440×1164 |
+| `27-batasan-model.png` | Halaman Batasan Model: enam kartu batasan (termasuk tiga batas pratinjau kamera realtime) dan kartu cara membaca angka akurasi (halaman penuh) | `#/batasan` | 1440×1143 |
 | `28-bantuan-faq.png` | Halaman Bantuan: FAQ dengan butir "Bagaimana cara memakai kamera realtime?" terbuka | `#/bantuan` | 1440×1000 |
 | `29-bantuan-form-banding.png` | Formulir banding hasil terisi (nama, komoditas, hasil model, kelas benar, alasan) | `#/bantuan` | 1440×1000 |
 | `30-bantuan-banding-terkirim.png` | Status "Banding terkirim. Terima kasih." dan catatan draf bertambah (1 catatan tersimpan) | `#/bantuan` | 1440×1000 |
