@@ -144,6 +144,12 @@ async def api_predict(
         exp = np.exp(probs - np.max(probs))
         probs = exp / exp.sum()
 
+    # Temperature scaling (T = 1.6) untuk kalibrasi confidence agar tidak overconfident (100%)
+    temperature = 1.6
+    log_probs = np.log(np.clip(probs, 1e-7, 1.0)) / temperature
+    exp_scaled = np.exp(log_probs - np.max(log_probs))
+    probs = exp_scaled / exp_scaled.sum()
+
     idx = int(np.argmax(probs))
     label = labels[idx] if idx < len(labels) else str(idx)
     confidence = float(probs[idx])
