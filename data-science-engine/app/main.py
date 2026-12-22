@@ -134,9 +134,9 @@ async def api_predict(
 
     # Deteksi apakah gambar mengandung daun (rasio piksel hijau/kuning-kehijauan di ruang HSV)
     hsv = cv2.cvtColor(bgr_u8, cv2.COLOR_BGR2HSV)
-    leaf_mask = cv2.inRange(hsv, np.array([18, 30, 25]), np.array([98, 255, 255]))
+    leaf_mask = cv2.inRange(hsv, np.array([22, 35, 30]), np.array([92, 255, 255]))
     leaf_ratio = float(np.count_nonzero(leaf_mask)) / float(leaf_mask.size)
-    if leaf_ratio < 0.08:
+    if leaf_ratio < 0.15:
         raise HTTPException(
             status_code=400,
             detail="Daun tidak ditemukan pada gambar. Unggah foto daun yang jelas.",
@@ -166,6 +166,11 @@ async def api_predict(
     idx = int(np.argmax(probs))
     label = labels[idx] if idx < len(labels) else str(idx)
     confidence = float(probs[idx])
+    if confidence < 0.45:
+        raise HTTPException(
+            status_code=400,
+            detail="Daun tidak ditemukan pada gambar. Unggah foto daun yang jelas.",
+        )
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
 
     # Generate Grad-CAM++ style spatial saliency overlay
