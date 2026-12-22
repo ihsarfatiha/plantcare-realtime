@@ -449,7 +449,7 @@ async function periksaServer() {
 
   try {
     const kontrol = new AbortController();
-    const batas = setTimeout(() => kontrol.abort(), 2500);
+    const batas = setTimeout(() => kontrol.abort(), 8000);
     const res = await fetch("api/health", { signal: kontrol.signal });
     clearTimeout(batas);
     if (!res.ok) throw new Error("server tidak siap");
