@@ -578,6 +578,37 @@ main { padding: 24px 24px 44px; flex: 1; }
   font-variant-numeric: tabular-nums;
 }
 .stat-value small { font-family: var(--font-body); font-size: 13.5px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
+.stat-acc-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 7px;
+}
+.stat-acc-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.stat-acc-list li:first-child { padding-left: 0; border-left: 0; }
+.stat-acc-list span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-acc-list strong {
+  font-family: var(--font-head);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
 .stat-icon {
   width: 42px; height: 42px;
   border-radius: 12px;

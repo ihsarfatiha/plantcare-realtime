@@ -165,7 +165,6 @@ const el = {
   statModel: document.getElementById("statModel"),
   statModelFoot: document.getElementById("statModelFoot"),
   statAcc: document.getElementById("statAcc"),
-  statAccUnit: document.getElementById("statAccUnit"),
   statClasses: document.getElementById("statClasses"),
   todayLabel: document.getElementById("todayLabel"),
 
@@ -484,8 +483,6 @@ function setMode(mode, models = {}) {
 
   const kunci = Object.keys(state.models);
   const jumlah = kunci.length;
-  const akurasi = Object.values(state.models).map((m) => Number(m.acc) || 0).filter(Boolean);
-  const rata = akurasi.length ? akurasi.reduce((a, b) => a + b, 0) / akurasi.length : 0;
 
   el.modeChip.classList.remove("is-demo", "is-busy", "is-live");
   el.engineDot.classList.remove("is-live", "is-demo");
@@ -517,8 +514,14 @@ function setMode(mode, models = {}) {
   el.statModelFoot.textContent = live
     ? (jumlah ? kunci.map((k) => KOMODITAS[k]?.nama || k).join(", ") : "Tidak ada model di registry")
     : "Server model tidak terjangkau";
-  el.statAcc.textContent = live && rata ? `${angka(rata * 100)}%` : "—";
-  el.statAccUnit.textContent = "";
+  if (el.statAcc) {
+    el.statAcc.innerHTML = ["cabai", "kentang", "terong"].map((k) => {
+      const model = live ? state.models[k] : null;
+      const nama = KOMODITAS[k]?.nama || k;
+      const nilai = model?.acc ? `${angka(model.acc * 100)}%` : "—";
+      return `<li><span>${aman(nama)}</span><strong>${aman(nilai)}</strong></li>`;
+    }).join("");
+  }
   el.statClasses.textContent = String(
     Object.values(state.models).reduce((n, m) => n + (m.classes?.length || 0), 0)
   );

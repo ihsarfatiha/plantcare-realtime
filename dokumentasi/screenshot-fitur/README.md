@@ -17,8 +17,8 @@ Folder ini berisi **32 tangkapan layar asli** aplikasi web PlantCare AI (`web/`,
 
 | Berkas | Fitur / keadaan | Rute | Ukuran |
 | --- | --- | --- | --- |
-| `01-dashboard-terang.png` | Dashboard mode terang: statistik model (3 model, akurasi set uji 94,9%, 15 kelas), tiga kartu komoditas, sidebar, dan footer | `#/dashboard` | 1440×1083 |
-| `02-dashboard-gelap.png` | Dashboard mode gelap (palet hijau Material 3), tema tersimpan di `localStorage` | `#/dashboard` | 1440×1083 |
+| `01-dashboard-terang.png` | Dashboard mode terang: statistik model (3 model, akurasi per komoditas: Cabai 98,2%, Kentang 99,3%, Terong 87,3%; 15 kelas), tiga kartu komoditas, sidebar, dan footer | `#/dashboard` | 1440×1092 |
+| `02-dashboard-gelap.png` | Dashboard mode gelap (palet hijau Material 3), tema tersimpan di `localStorage` | `#/dashboard` | 1440×1092 |
 | `03-dashboard-ponsel.png` | Dashboard pada layar ponsel 390 px | `#/dashboard` | 390×844 |
 | `04-menu-ponsel.png` | Menu navigasi ponsel terbuka (tombol menu + scrim) | `#/dashboard` | 390×844 |
 
@@ -63,7 +63,7 @@ Folder ini berisi **32 tangkapan layar asli** aplikasi web PlantCare AI (`web/`,
 | Berkas | Fitur / keadaan | Rute | Ukuran |
 | --- | --- | --- | --- |
 | `26-panduan.png` | Halaman Panduan: tiga langkah utama dan kartu "Memakai kamera realtime" (halaman penuh) | `#/panduan` | 1440×1193 |
-| `27-batasan-model.png` | Halaman Batasan Model: tiga kartu batas pratinjau kamera realtime dan cara membaca angka akurasi (halaman penuh) | `#/batasan` | 1440×1147 |
+| `27-batasan-model.png` | Halaman Batasan Model: tiga kartu batas pratinjau kamera realtime dan cara membaca angka akurasi (halaman penuh) | `#/batasan` | 1440×1172 |
 | `28-bantuan-faq.png` | Halaman Bantuan: FAQ dengan butir "Bagaimana cara memakai kamera realtime?" terbuka | `#/bantuan` | 1440×1000 |
 | `29-bantuan-form-banding.png` | Formulir banding hasil terisi (nama, komoditas, hasil model, kelas benar, alasan) | `#/bantuan` | 1440×1000 |
 | `30-bantuan-banding-terkirim.png` | Status "Banding terkirim. Terima kasih." dan catatan draf bertambah (1 catatan tersimpan) | `#/bantuan` | 1440×1000 |

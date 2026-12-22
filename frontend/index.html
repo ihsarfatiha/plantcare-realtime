@@ -147,13 +147,17 @@
             <span class="stat-icon"><svg><use href="#i-flask"></use></svg></span>
             <p class="stat-foot" id="statModelFoot">Menunggu pemeriksaan server</p>
           </article>
-          <article class="card stat">
+          <article class="card stat stat-acc">
             <div>
-              <p class="stat-label">Akurasi set uji</p>
-              <p class="stat-value"><span id="statAcc">—</span><small id="statAccUnit"></small></p>
+              <p class="stat-label">Akurasi per komoditas</p>
+              <ul class="stat-acc-list" id="statAcc" aria-label="Akurasi set uji per komoditas">
+                <li><span>Cabai</span><strong>—</strong></li>
+                <li><span>Kentang</span><strong>—</strong></li>
+                <li><span>Terong</span><strong>—</strong></li>
+              </ul>
             </div>
             <span class="stat-icon"><svg><use href="#i-chart"></use></svg></span>
-            <p class="stat-foot">Rata-rata model yang terpasang</p>
+            <p class="stat-foot">Dataset uji terpisah tiap komoditas</p>
           </article>
           <article class="card stat">
             <div>
@@ -785,6 +789,8 @@
             <code>meta.json</code> tiap model — yaitu performa pada set uji yang dipisah
             berdasarkan <em>leaf_id</em>, bukan berdasarkan nama berkas. Angka itu tidak
             menjamin performa pada foto kebun yang berbeda kamera, jam, dan cara pengambilan.
+            Karena dataset uji tiap komoditas berbeda, akurasi ditampilkan per komoditas dan
+            tidak dirata-ratakan lintas dataset.
           </p>
           <p>
             Karena itu antarmuka ini tidak menampilkan klaim “akurasi produksi”. Yang ditampilkan
