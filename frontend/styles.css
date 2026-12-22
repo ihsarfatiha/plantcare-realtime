@@ -1038,7 +1038,7 @@ main { padding: 24px 24px 44px; flex: 1; }
   padding-bottom: 13px;
   border-bottom: 1px dashed var(--line);
 }
-.verdict-copy { min-width: 0; }
+.verdict-copy { flex: 1 1 auto; min-width: 0; }
 .verdict-copy h2 {
   font-family: var(--font-head);
   font-size: clamp(21px, 2vw, 26px);
@@ -1384,11 +1384,10 @@ main { padding: 24px 24px 44px; flex: 1; }
   .verdict { gap: 10px; }
   .ring-wrap, .ring { width: 92px; height: 92px; }
   .ring-label > span { font-size: 20px; }
+  .ring-label > small { font-size: 10px; letter-spacing: .05em; margin-top: 3px; }
+  .cam-grid { gap: 8px; }
+  .cam-grid figcaption { font-size: 11.5px; letter-spacing: .05em; margin-top: 5px; }
   .footer { flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 12.5px; text-wrap: balance; }
-}
-
-@media (max-width: 560px) {
-  .cam-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 520px) {
@@ -1401,17 +1400,20 @@ main { padding: 24px 24px 44px; flex: 1; }
   .umb-logo { width: 32px; height: 32px; }
   .page-head h1 { font-size: 23px; }
   .panel, .workspace, .result-panel { padding: 13px; }
-  .verdict { flex-wrap: wrap; }
   .panel-head { flex-wrap: wrap; }
   .panel-title { flex: 1 1 100%; }
   .ring-wrap { width: 84px; height: 84px; }
   .ring { width: 84px; height: 84px; }
+  .ring-label > span { font-size: 19px; }
+  .ring-label > small { font-size: 9.5px; letter-spacing: .04em; }
   .probs li { grid-template-columns: minmax(0, 1fr) 56px 46px; font-size: 13.5px; }
   .file-row { flex-wrap: wrap; }
   .file-actions { width: 100%; justify-content: flex-end; }
   .metric-pair { width: 100%; }
   .result-panel { min-height: 0; }
-  .result-actions .btn { flex: 1; }
+  .result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .result-actions .btn { width: 100%; padding: 10px 8px; font-size: 13.5px; gap: 6px; }
+  .result-actions .btn svg { width: 15px; height: 15px; }
 }
 
 @media (max-width: 380px) {
@@ -1469,6 +1471,7 @@ main { padding: 24px 24px 44px; flex: 1; }
   text-overflow: ellipsis;
 }
 .history-main span { display: block; font-size: 13.5px; color: var(--muted); }
+.history-main .history-method { display: inline-block; white-space: nowrap; }
 .history-conf {
   font-size: 13.5px;
   font-weight: 600;

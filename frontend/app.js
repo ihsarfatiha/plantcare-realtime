@@ -572,7 +572,7 @@ function itemRiwayatHTML(r, lengkap = false) {
         <span class="history-main">
           <span class="history-title"><strong>${aman(r.label)}</strong>${tanda}</span>
           <span>${aman(info.nama)} · ${waktu} WIB</span>
-          <span class="history-model">${aman(r.arch || r.model || "model")} · ${metode}</span>
+          <span class="history-model">${aman(r.arch || String(r.model || "model").split(" · ")[0])} · <span class="history-method">${metode}</span></span>
         </span>
         <span class="history-conf ${kelas}">${angka(persen)}%</span>
       </button>
@@ -654,8 +654,7 @@ function bukaDetailRiwayat(id) {
   const baris = [
     ["Waktu", waktuLengkap(r.t)],
     ["Komoditas", info.nama],
-    ["Model", r.model || "—"],
-    ["Arsitektur", r.arch || "—"],
+    ["Model", r.arch || String(r.model || "—").split(" · ")[0]],
     ["Metode XAI", r.demo ? "demo (tanpa XAI)" : (r.metode ? labelMetode(r.metode) : "—")],
     ["Status", r.demo ? "mode demo" : (r.uncertain ? "keyakinan rendah" : "keyakinan cukup")],
   ];
@@ -1037,12 +1036,17 @@ function tampilkanHasil(hasil) {
   const panduan = pilihPanduan(hasil.label, keyakinan);
   const info = KOMODITAS[state.crop];
   const metode = hasil.metode ? labelMetode(hasil.metode) : "demo";
+  const modelTampil = hasil.arch
+    || (hasil.model_meta && hasil.model_meta.arch)
+    || (state.models[state.crop] && state.models[state.crop].arch)
+    || String(hasil.model || "").split(" · ")[0]
+    || "model";
   const ambang = Number((hasil.threshold || {}).min_confidence) || 0.5;
   const ragu = !!hasil.uncertain || keyakinan < ambang;
 
   el.resultChip.textContent = hasil.model === "demo"
     ? "model contoh"
-    : `${potong(hasil.model, 22)} · ${metode}`;
+    : `${modelTampil} · ${metode}`;
   el.verdictLabel.textContent = hasil.label;
 
   let state_ = panduan.state;
@@ -1052,8 +1056,7 @@ function tampilkanHasil(hasil) {
   el.verdictState.classList.toggle("is-warn", ragu);
 
   el.verdictLatin.textContent = `${hasil.latin || info.latin} · ${info.nama}`;
-  el.verdictNote.textContent = `Keyakinan ${angka(persen)}% · ${metode} · ${angka(hasil.latency_ms, 0)} ms`
-    + (hasil.tag ? ` · ${hasil.tag}` : "");
+  el.verdictNote.textContent = `${metode} · ${angka(hasil.latency_ms, 0)} ms`;
 
   if (el.uncertain) {
     const alasan = Array.isArray(hasil.uncertain_alasan) ? hasil.uncertain_alasan : [];
