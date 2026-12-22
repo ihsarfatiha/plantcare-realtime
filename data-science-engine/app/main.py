@@ -136,7 +136,7 @@ async def api_predict(
     hsv = cv2.cvtColor(bgr_u8, cv2.COLOR_BGR2HSV)
     leaf_mask = cv2.inRange(hsv, np.array([22, 35, 30]), np.array([92, 255, 255]))
     leaf_ratio = float(np.count_nonzero(leaf_mask)) / float(leaf_mask.size)
-    if leaf_ratio < 0.15:
+    if leaf_ratio < 0.08:
         raise HTTPException(
             status_code=400,
             detail="Daun tidak ditemukan pada gambar. Unggah foto daun yang jelas.",
